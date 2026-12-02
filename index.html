@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Nyelva — Explore World Languages</title>
 
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-PKXHR9HMTR"></script>
+    <script async src="https://googletagmanager.com"></script>
     <script>
       window.dataLayer = window.dataLayer || [];
       function gtag(){dataLayer.push(arguments);}
@@ -50,10 +50,46 @@
             -webkit-font-smoothing: antialiased;
         }
 
+        /* Top Navigation Bar */
+        nav {
+            width: 100%;
+            max-width: 1040px;
+            margin: 0 auto;
+            padding: 20px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .nav-logo {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-weight: 800;
+            font-size: 1.25rem;
+            color: var(--text-main);
+            text-decoration: none;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-size: 0.9rem;
+            font-weight: 500;
+            transition: color 0.2s;
+        }
+
+        .nav-links a:hover {
+            color: var(--accent);
+        }
+
         /* Header / Hero Section */
         header {
             text-align: center;
-            padding: 64px 20px 40px;
+            padding: 36px 20px 40px;
             max-width: 720px;
             margin: 0 auto;
         }
@@ -172,7 +208,7 @@
             border-radius: 10px;
             font-weight: 600;
             font-size: 0.95rem;
-            transition: background 0.2s ease, transform 0.1s ease;
+            transition: background 0.2s ease;
         }
 
         .play-button:hover {
@@ -203,44 +239,54 @@
             pointer-events: none;
         }
 
-        /* Footer */
+        /* High-Contrast Footer */
         footer {
-            background-color: #0f172a;
-            color: #94a3b8;
+            background-color: #1e293b;
+            color: #f8fafc;
             width: 100%;
-            padding: 32px 20px;
+            padding: 36px 20px;
             text-align: center;
             margin-top: auto;
+            border-top: 1px solid #334155;
         }
 
         .footer-links {
             display: flex;
             flex-wrap: wrap;
             justify-content: center;
-            gap: 24px;
+            gap: 28px;
             margin-bottom: 16px;
         }
 
         .footer-links a {
-            color: #cbd5e1;
+            color: #38bdf8;
             text-decoration: none;
-            font-size: 0.9rem;
-            font-weight: 500;
+            font-size: 0.95rem;
+            font-weight: 600;
             transition: color 0.2s;
         }
 
         .footer-links a:hover {
-            color: #ffffff;
+            color: #7dd3fc;
+            text-decoration: underline;
         }
 
         footer p {
             margin: 0;
             font-size: 0.85rem;
-            color: #64748b;
+            color: #94a3b8;
         }
     </style>
 </head>
 <body>
+
+    <nav>
+        <a class="nav-logo" href="./index.html">Nyelva</a>
+        <div class="nav-links">
+            <a href="./about.html">About Me</a>
+            <a href="./contact.html">Contact</a>
+        </div>
+    </nav>
 
     <header>
         <span class="brand-pill">Linguistics &amp; Geography Hub</span>
@@ -291,30 +337,3 @@
                 <div>
                     <div class="card-header">
                         <span class="card-icon">✍️</span>
-                        <span class="card-tag">Coming Soon</span>
-                    </div>
-                    <h3>Project 4</h3>
-                    <p>A new linguistic tool or interactive feature currently in development.</p>
-                </div>
-                <span class="play-button disabled">In Progress</span>
-            </div>
-
-            <div class="project-card coming-soon">
-                <div>
-                    <div class="card-header">
-                        <span class="card-icon">🔤</span>
-                        <span class="card-tag">Coming Soon</span>
-                    </div>
-                    <h3>Project 5</h3>
-                    <p>A new linguistic tool or interactive feature currently in development.</p>
-                </div>
-                <span class="play-button disabled">In Progress</span>
-            </div>
-
-            <div class="project-card coming-soon">
-                <div>
-                    <div class="card-header">
-                        <span class="card-icon">🌍</span>
-                        <span class="card-tag">Coming Soon</span>
-                    </div>
-                    <h3>Project 6</h3>

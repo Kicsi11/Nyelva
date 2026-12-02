@@ -6,28 +6,41 @@ const map = L.map('map', {
   minZoom: 2
 }).setView([20, 0], 2);
 
-// Add base tiles
-L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+// Muted cartographic basemap so language regions stand out cleanly
+L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+  subdomains: 'abcd',
   maxZoom: 19
 }).addTo(map);
 
-// ===== INTRODUCTION POPUP =====
-const introPopup = L.popup({
-  maxWidth: 350,
-  closeOnClick: true,
-  autoClose: true,
-  closeButton: true,
-  className: 'intro-popup'
-})
-  .setLatLng([20, 0]) // center of the map
-  .setContent(`
-    <div style="text-align:center;">
-      <h2>🌍 Welcome to Nyelva Map! 🌍</h2>
-      <p>Here is a map for you to explore Earth's languages. Locations are based off the most dominantly spoken part or origin of the language. Also, dialects and languages don't have a clear division so this map isn't 100% accurate (so as almost every language map you see).</p>
-      <p><em>So far there are 59 languages</em></p>
-    </div>
-  `)
-  .openOn(map);
+// Dismissible Atlas Intro Card
+const closeAtlasNoteBtn = document.getElementById('closeAtlasNote');
+const atlasNote = document.getElementById('atlasNote');
+if (closeAtlasNoteBtn && atlasNote) {
+  closeAtlasNoteBtn.addEventListener('click', () => {
+    atlasNote.classList.add('hidden');
+  });
+}
+
+// Shared polygon styles
+const defaultAreaStyle = feature => ({
+  color: '#FAF8F5',
+  weight: 1,
+  fillColor: feature.properties.color || '#A8A29E',
+  fillOpacity: 0.58
+});
+
+const dimmedAreaStyle = {
+  fillOpacity: 0.25,
+  color: '#FAF8F5',
+  weight: 0.8
+};
+
+const activeAreaStyle = {
+  fillOpacity: 0.82,
+  color: '#1E4D3B',
+  weight: 2
+};
 
 // Load GeoJSON
 fetch('data/languages.geojson')
@@ -36,19 +49,16 @@ fetch('data/languages.geojson')
 
     // ===== AREAS =====
     const areaLayersByLanguage = {};
+    const allAreaLayers = [];
 
     L.geoJSON(data, {
       filter: f => f.properties.kind === 'area',
-      style: feature => ({
-        color: '#666',
-        weight: 0.8,
-        fillColor: feature.properties.color || '#ccc',
-        fillOpacity: 0.5
-      }),
+      style: defaultAreaStyle,
       onEachFeature: (feature, layer) => {
         const lang = feature.properties.language;
         if (!areaLayersByLanguage[lang]) areaLayersByLanguage[lang] = [];
         areaLayersByLanguage[lang].push(layer);
+        allAreaLayers.push(layer);
       }
     }).addTo(map);
 
@@ -57,52 +67,55 @@ fetch('data/languages.geojson')
       filter: f => f.properties.kind === 'point',
       pointToLayer: (feature, latlng) => {
         const diamondSVG = `
-          <svg width="18" height="18" viewBox="0 0 24 24">
+          <svg width="16" height="16" viewBox="0 0 24 24">
             <polygon
-              points="12,0 24,12 12,24 0,12"
-              fill="black"
-              stroke="white"
-              stroke-width="2"
+              points="12,1 23,12 12,23 1,12"
+              fill="#1C1917"
+              stroke="#FAF8F5"
+              stroke-width="2.5"
             />
           </svg>
         `;
         return L.marker(latlng, {
           icon: L.divIcon({
             html: diamondSVG,
-            className: '',
-            iconSize: [12, 12],
-            iconAnchor: [6, 6]
+            className: 'nyelva-diamond-marker',
+            iconSize:,
+            iconAnchor:,
+            popupAnchor: [0, -8]
           })
         });
       },
       onEachFeature: (feature, layer) => {
         const lang = feature.properties.language;
+        const desc = feature.properties.description || '';
 
         layer.on('click', e => {
-          L.DomEvent.stopPropagation(e); // prevent map click from firing
+          L.DomEvent.stopPropagation(e);
 
-          // Reset all areas
-          Object.values(areaLayersByLanguage).flat().forEach(l =>
-            l.setStyle({ fillOpacity: 0.5, color: '#666' })
-          );
+          // Dim non-selected regions so the chosen language stands out
+          allAreaLayers.forEach(l => l.setStyle(dimmedAreaStyle));
 
-          // Highlight only this language
-          (areaLayersByLanguage[lang] || []).forEach(l =>
-            l.setStyle({ fillOpacity: 0.8, color: '#333' })
-          );
+          // Highlight selected language
+          (areaLayersByLanguage[lang] || []).forEach(l => {
+            l.setStyle(activeAreaStyle);
+            l.bringToFront();
+          });
         });
 
-        layer.bindPopup(
-          `<strong>${lang}</strong><br>${feature.properties.description || ''}`
-        );
+        layer.bindPopup(`
+          <div>
+            <span class="popup-eyebrow">Language</span>
+            <h3 class="popup-title">${lang}</h3>
+            ${desc ? `<p class="popup-desc">${desc}</p>` : ''}
+          </div>
+        `, { maxWidth: 280 });
       }
     }).addTo(map);
 
     // ===== CLICK MAP TO RESET =====
     map.on('click', () => {
-      Object.values(areaLayersByLanguage).flat().forEach(l =>
-        l.setStyle({ fillOpacity: 0.5, color: '#666' })
-      );
+      allAreaLayers.forEach(l => l.setStyle(defaultAreaStyle(l.feature)));
     });
 
   })

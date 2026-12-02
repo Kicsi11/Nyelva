@@ -3,206 +3,277 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Nyelva</title>
+    <title>Nyelva — World Language Atlas & Games</title>
 
-    <script async src="https://googletagmanager.com"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-PKXHR9HMTR');
-    </script>
+    <link rel="preconnect" href="https://googleapis.com">
+    <link rel="preconnect" href="https://gstatic.com" crossorigin>
+    <link href="https://googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 
     <style>
-        html, body {
-            height: 100%;
+        :root {
+            --bg: #FAF8F5;
+            --surface: #FFFFFF;
+            --ink: #1C1917;
+            --muted: #57534E;
+            --border: #E7E2D8;
+            --accent: #1E4D3B;
+            --accent-soft: #ECF3F0;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+            background-color: var(--bg);
+            color: var(--ink);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 0 24px;
+        }
+
+        /* Minimal Top Nav */
+        header {
+            padding: 28px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .brand {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.5rem;
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            color: var(--ink);
+            text-decoration: none;
+        }
+        .nav-link {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 500;
+        }
+        .nav-link:hover { color: var(--ink); }
+
+        /* Editorial Hero */
+        main {
+            flex: 1;
+            padding: 36px 0 72px;
+        }
+        .hero {
+            max-width: 640px;
+            margin-bottom: 48px;
+        }
+        .eyebrow {
+            display: inline-block;
+            font-size: 0.8rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.08em;
+            color: var(--accent);
+            margin-bottom: 12px;
+        }
+        h1 {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: clamp(2.2rem, 5vw, 3.25rem);
+            font-weight: 500;
+            line-height: 1.12;
+            letter-spacing: -0.025em;
+            margin: 0 0 16px;
+        }
+        .subtitle {
+            color: var(--muted);
+            font-size: 1.1rem;
+            line-height: 1.6;
             margin: 0;
         }
-        body {
-            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-            background-color: #f8fafc;
-            color: #1e293b;
-            display: flex;
-            flex-direction: column;
-            min-height: 100vh;
-        }
-        .main-content {
-            padding: 50px 20px;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            flex: 1;
-        }
-        h1 { 
-            color: #0f172a; 
-            margin-bottom: 10px; 
-            font-size: 2.5rem;
-            letter-spacing: -0.5px;
-        }
-        .subtitle { 
-            color: #64748b; 
-            margin-bottom: 45px; 
-            font-size: 1.1rem; 
-            text-align: center;
-            max-width: 600px;
-            line-height: 1.5;
-        }
-        
-        /* The Grid layout for your 6 project cards */
-        .hub-grid {
+
+        /* Asymmetric Bento Layout */
+        .bento-grid {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-            gap: 24px;
-            max-width: 1000px;
-            width: 100%;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
         }
-        
-        /* Styling for each individual card */
-        .project-card {
-            background: #ffffff;
-            border: 1px solid #e2e8f0;
-            border-radius: 14px;
-            padding: 28px;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
-            transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+        .card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 32px;
+            text-decoration: none;
+            color: inherit;
             display: flex;
             flex-direction: column;
             justify-content: space-between;
+            transition: border-color 0.2s ease, transform 0.2s ease;
         }
-        .project-card:hover {
-            transform: translateY(-4px);
-            box-shadow: 0 10px 24px rgba(0, 0, 0, 0.07);
-            border-color: #cbd5e1;
+        .card:hover {
+            border-color: var(--accent);
+            transform: translateY(-2px);
         }
-        .project-card h3 { 
-            margin-top: 0; 
-            margin-bottom: 10px;
-            color: #0284c7; 
-            font-size: 1.25rem;
+        .card.featured {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: 1.3fr 1fr;
+            gap: 32px;
+            align-items: center;
         }
-        .project-card p { 
-            color: #475569; 
-            font-size: 0.95rem; 
-            line-height: 1.6; 
-            margin: 0;
-        }
-        
-        /* The Play Buttons */
-        .play-button {
-            display: block;
-            text-align: center;
-            background: #0284c7;
-            color: #ffffff;
-            padding: 12px;
-            text-decoration: none;
-            border-radius: 8px;
+        .tag {
+            display: inline-block;
+            font-size: 0.78rem;
             font-weight: 600;
-            margin-top: 20px;
-            transition: background 0.2s ease;
+            color: var(--accent);
+            background: var(--accent-soft);
+            padding: 4px 10px;
+            border-radius: 6px;
+            margin-bottom: 14px;
+            width: fit-content;
         }
-        .play-button:hover { 
-            background: #0369a1; 
+        .card h2 {
+            font-family: 'Newsreader', Georgia, serif;
+            font-size: 1.6rem;
+            font-weight: 500;
+            margin: 0 0 10px;
+            letter-spacing: -0.015em;
+        }
+        .card p {
+            color: var(--muted);
+            font-size: 0.98rem;
+            line-height: 1.6;
+            margin: 0 0 24px;
+        }
+        .cta-link {
+            font-size: 0.95rem;
+            font-weight: 600;
+            color: var(--accent);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .card:hover .cta-link span {
+            transform: translateX(4px);
+        }
+        .cta-link span {
+            transition: transform 0.2s ease;
         }
 
-        /* --- FOOTER STYLES --- */
+        /* Subtle visual preview box for featured card */
+        .map-preview {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 20px;
+            font-size: 0.85rem;
+            color: var(--muted);
+        }
+        .preview-row {
+            display: flex;
+            justify-content: space-between;
+            padding: 8px 0;
+            border-bottom: 1px dashed var(--border);
+        }
+        .preview-row:last-child { border-bottom: none; }
+        .preview-row strong { color: var(--ink); font-weight: 600; }
+
+        /* Clean Quiet Footer */
         footer {
-            background-color: #1e293b;
-            color: #f1f5f9;
-            width: 100%;
-            padding: 24px 0;
-            text-align: center;
-            margin-top: 50px;
+            border-top: 1px solid var(--border);
+            padding: 28px 0;
+            font-size: 0.88rem;
+            color: var(--muted);
+        }
+        .footer-inner {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 16px;
         }
         .footer-links {
-            margin-bottom: 12px;
+            display: flex;
+            gap: 20px;
         }
         .footer-links a {
-            color: #38bdf8;
+            color: var(--muted);
             text-decoration: none;
-            margin: 0 15px;
-            font-size: 0.95rem;
-            transition: color 0.2s;
         }
-        .footer-links a:hover {
-            color: #7dd3fc;
-            text-decoration: underline;
-        }
-        footer p {
-            margin: 0;
-            font-size: 0.85rem;
-            color: #94a3b8;
+        .footer-links a:hover { color: var(--ink); }
+
+        @media (max-width: 700px) {
+            .bento-grid { grid-template-columns: 1fr; }
+            .card.featured { grid-template-columns: 1fr; }
         }
     </style>
 </head>
 <body>
 
-    <div class="main-content">
-        <h1>Welcome to Nyelva</h1>
-        <p class="subtitle">An all in one website that showcases maps, genetic trees, and games all about languages.</p>
+    <div class="container">
+        <header>
+            <a class="brand" href="./index.html">Nyelva</a>
+            <a class="nav-link" href="./about.html">About</a>
+        </header>
 
-        <div class="hub-grid">
+        <main>
+            <section class="hero">
+                <span class="eyebrow">Linguistics &amp; Cartography</span>
+                <h1>Explore how the world’s languages connect.</h1>
+                <p class="subtitle">Interactive geographic maps, historical family trees, and daily challenges built for language nerds.</p>
+            </section>
 
-            <div class="project-card">
-                <div>
-                    <h3>Nyelva Map</h3>
-                    <p>An interactive, clickable map showcasing languages across the world!</p>
+            <section class="bento-grid">
+                <a class="card featured" href="./interactive-map/index.html">
+                    <div>
+                        <span class="tag">Interactive Atlas</span>
+                        <h2>Nyelva World Map</h2>
+                        <p>Click across regions to inspect where languages are spoken, trace linguistic borders, and compare language families side by side.</p>
+                        <div class="cta-link">Open the map <span>&rarr;</span></div>
+                    </div>
+                    <div class="map-preview" aria-hidden="true">
+                        <div class="preview-row"><span>Indo-European</span><strong>445 languages</strong></div>
+                        <div class="preview-row"><span>Sino-Tibetan</span><strong>455 languages</strong></div>
+                        <div class="preview-row"><span>Niger-Congo</span><strong>1,540 languages</strong></div>
+                        <div class="preview-row"><span>Austronesian</span><strong>1,257 languages</strong></div>
+                    </div>
+                </a>
+
+                <a class="card" href="./language-tree/index.html">
+                    <div>
+                        <span class="tag">Phylogeny</span>
+                        <h2>Language Tree</h2>
+                        <p>Trace ancient roots and see how modern tongues branched off from shared proto-languages over millennia.</p>
+                    </div>
+                    <div class="cta-link">Explore the tree <span>&rarr;</span></div>
+                </a>
+
+                <a class="card" href="./language-game/index.html">
+                    <div>
+                        <span class="tag">Challenge</span>
+                        <h2>Language Game</h2>
+                        <p>Identify scripts, audio, or geographic origins against the clock and beat your personal best.</p>
+                    </div>
+                    <div class="cta-link">Play the game <span>&rarr;</span></div>
+                </a>
+            </section>
+        </main>
+
+        <footer>
+            <div class="footer-inner">
+                <span>&copy; 2026 Nyelva</span>
+                <div class="footer-links">
+                    <a href="./about.html">About</a>
+                    <a href="./privacy-policy.html">Privacy</a>
+                    <a href="./terms.html">Terms</a>
+                    <a href="./contact.html">Contact</a>
                 </div>
-                <a class="play-button" href="./interactive-map/index.html">Open Map</a>
             </div>
-
-            <div class="project-card">
-                <div>
-                    <h3>Language Game</h3>
-                    <p>Test your language skills and beat the high score in this interactive game.</p>
-                </div>
-                <a class="play-button" href="./language-game/index.html">Play Game</a>
-            </div>
-
-            <div class="project-card">
-                <div>
-                    <h3>Language Tree</h3>
-                    <p>Explore the history and fascinating evolution of world languages visually.</p>
-                </div>
-                <a class="play-button" href="./language-tree/index.html">Explore Tree</a>
-            </div>
-
-            <div class="project-card">
-                <div>
-                    <h3>Project 4</h3>
-                    <p>Description of your fourth amazing project. Explain what it does here.</p>
-                </div>
-                <a class="play-button" href="./project-4/index.html">View Project</a>
-            </div>
-
-            <div class="project-card">
-                <div>
-                    <h3>Project 5</h3>
-                    <p>Description of your fifth amazing project. Explain what it does here.</p>
-                </div>
-                <a class="play-button" href="./project-5/index.html">View Project</a>
-            </div>
-
-            <div class="project-card">
-                <div>
-                    <h3>Project 6</h3>
-                    <p>Description of your sixth amazing project. Explain what it does here.</p>
-                </div>
-                <a class="play-button" href="./project-6/index.html">View Project</a>
-            </div>
-
-        </div>
+        </footer>
     </div>
-
-    <footer>
-        <div class="footer-links">
-            <a href="./about.html">About Me</a>
-            <a href="./privacy-policy.html">Privacy Policy</a>
-            <a href="./terms.html">Terms of Service</a>
-            <a href="./contact.html">Contact Us</a>
-        </div>
-        <p>&copy; 2026 Nyelva. All Rights Reserved.</p>
-    </footer>
 
 </body>
 </html>

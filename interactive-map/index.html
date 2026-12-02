@@ -2,30 +2,46 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Nyelva Map</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nyelva — World Language Map</title>
 
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PKXHR9HMTR"></script>
+  <script async src="https://googletagmanager.com"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-
     gtag('config', 'G-PKXHR9HMTR');
   </script>
 
+  <link rel="preconnect" href="https://googleapis.com">
+  <link rel="preconnect" href="https://gstatic.com" crossorigin>
+  <link href="https://googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&family=Plus+Jakarta+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="https://unpkg.com" />
   <link rel="stylesheet" href="style.css">
-  <link rel="stylesheet" href="https://unpkg.com/leaflet/dist/leaflet.css" />
-  <style>
-    /* Ensure map takes up full screen */
-    body, html { margin: 0; padding: 0; height: 100%; }
-    #map { height: 100vh; width: 100%; }
-  </style>
 </head>
 <body>
 
+  <nav class="nyelva-topbar" aria-label="Map navigation">
+    <a class="nyelva-back" href="../index.html">&larr; Home</a>
+    <div class="nyelva-title-group">
+      <a class="nyelva-brand" href="../index.html">Nyelva</a>
+      <span class="nyelva-page-tag">World Atlas</span>
+    </div>
+  </nav>
+
+  <aside class="atlas-note" id="atlasNote" aria-label="About this map">
+    <div class="atlas-note-header">
+      <span class="atlas-note-eyebrow">59 Languages Mapped</span>
+      <button class="atlas-note-close" id="closeAtlasNote" aria-label="Close note">&times;</button>
+    </div>
+    <h2>World Language Map</h2>
+    <p>Click any diamond marker to highlight where a language is predominantly spoken or originated. Because boundaries between dialects and languages are fluid, regions are approximate.</p>
+  </aside>
+
   <div id="map"></div>
 
-  <script src="https://unpkg.com/leaflet/dist/leaflet.js"></script>
+  <script src="https://unpkg.com"></script>
   <script src="script.js"></script>
 </body>
 </html>

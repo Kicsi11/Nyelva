@@ -1,9 +1,277 @@
+:root {
+  --bg: #FAF8F5;
+  --surface: #FFFFFF;
+  --ink: #1C1917;
+  --muted: #57534E;
+  --border: #E7E2D8;
+  --accent: #1E4D3B;
+  --accent-soft: #ECF3F0;
+}
+
+* {
+  box-sizing: border-box;
+}
+
 html, body {
   height: 100%;
   margin: 0;
+  padding: 0;
+  background-color: var(--bg);
+  color: var(--ink);
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+  -webkit-font-smoothing: antialiased;
 }
 
 #map {
   width: 100%;
-  height: 100%;
+  height: 100vh;
+  background-color: #EFECE6;
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+}
+
+/* Floating Editorial Top Bar */
+.nyelva-topbar {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  background: rgba(250, 248, 245, 0.94);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 16px;
+  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.06);
+}
+
+.nyelva-back {
+  display: inline-flex;
+  align-items: center;
+  text-decoration: none;
+  color: var(--muted);
+  font-size: 0.88rem;
+  font-weight: 500;
+  padding-right: 14px;
+  border-right: 1px solid var(--border);
+  transition: color 0.15s ease;
+}
+
+.nyelva-back:hover {
+  color: var(--accent);
+}
+
+.nyelva-title-group {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+}
+
+.nyelva-brand {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.25rem;
+  font-weight: 600;
+  color: var(--ink);
+  text-decoration: none;
+  letter-spacing: -0.02em;
+}
+
+.nyelva-page-tag {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 8px;
+  border-radius: 5px;
+}
+
+/* Floating Bottom-Left Atlas Intro Note */
+.atlas-note {
+  position: fixed;
+  bottom: 24px;
+  left: 16px;
+  z-index: 1000;
+  max-width: 320px;
+  background: rgba(250, 248, 245, 0.96);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 18px 20px;
+  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.08);
+}
+
+.atlas-note.hidden {
+  display: none;
+}
+
+.atlas-note-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+.atlas-note-eyebrow {
+  font-size: 0.72rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+}
+
+.atlas-note-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  font-size: 1.25rem;
+  line-height: 1;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.atlas-note-close:hover {
+  color: var(--ink);
+}
+
+.atlas-note h2 {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.3rem;
+  font-weight: 500;
+  margin: 0 0 8px;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+
+.atlas-note p {
+  margin: 0;
+  font-size: 0.86rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+/* Diamond Marker Styling */
+.nyelva-diamond-marker svg {
+  display: block;
+  transition: transform 0.15s ease;
+  filter: drop-shadow(0 1px 3px rgba(28, 25, 23, 0.25));
+}
+
+.nyelva-diamond-marker:hover svg {
+  transform: scale(1.25);
+}
+
+/* Push Leaflet top-left zoom controls below floating topbar */
+.leaflet-top.leaflet-left {
+  top: 68px;
+  left: 6px;
+}
+
+.leaflet-bar {
+  border: 1px solid var(--border) !important;
+  box-shadow: 0 4px 14px rgba(28, 25, 23, 0.06) !important;
+  border-radius: 10px !important;
+  overflow: hidden;
+}
+
+.leaflet-bar a {
+  background-color: var(--surface) !important;
+  color: var(--ink) !important;
+  border-bottom: 1px solid var(--border) !important;
+  width: 32px !important;
+  height: 32px !important;
+  line-height: 32px !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 500 !important;
+}
+
+.leaflet-bar a:hover {
+  background-color: var(--bg) !important;
+  color: var(--accent) !important;
+}
+
+.leaflet-bar a:last-child {
+  border-bottom: none !important;
+}
+
+/* Editorial Language Popup Cards */
+.leaflet-popup-content-wrapper {
+  background: var(--surface) !important;
+  color: var(--ink) !important;
+  border: 1px solid var(--border);
+  border-radius: 12px !important;
+  box-shadow: 0 10px 28px rgba(28, 25, 23, 0.12) !important;
+  padding: 2px !important;
+}
+
+.leaflet-popup-content {
+  margin: 16px 20px !important;
+  font-family: 'Plus Jakarta Sans', -apple-system, sans-serif !important;
+  min-width: 190px;
+}
+
+.popup-eyebrow {
+  display: block;
+  font-size: 0.7rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--accent);
+  margin-bottom: 4px;
+}
+
+.popup-title {
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0 0 8px;
+  line-height: 1.2;
+  letter-spacing: -0.015em;
+}
+
+.popup-desc {
+  margin: 0;
+  font-size: 0.88rem;
+  line-height: 1.55;
+  color: var(--muted);
+}
+
+.leaflet-popup-tip {
+  background: var(--surface) !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button {
+  color: var(--muted) !important;
+  top: 8px !important;
+  right: 8px !important;
+}
+
+.leaflet-container a.leaflet-popup-close-button:hover {
+  color: var(--ink) !important;
+}
+
+/* Subtle Attribution Bar */
+.leaflet-control-attribution {
+  background: rgba(250, 248, 245, 0.85) !important;
+  color: var(--muted) !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-size: 0.72rem !important;
+  padding: 2px 8px !important;
+  border-top-left-radius: 6px;
+}
+
+.leaflet-control-attribution a {
+  color: var(--accent) !important;
+}
+
+@media (max-width: 600px) {
+  .atlas-note {
+    left: 12px;
+    right: 12px;
+    bottom: 24px;
+    max-width: none;
+  }
 }

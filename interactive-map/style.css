@@ -29,6 +29,11 @@ html, body {
   font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
 }
 
+/* Turn OpenStreetMap tiles into a warm, muted museum atlas */
+.leaflet-tile-pane {
+  filter: grayscale(85%) sepia(18%) brightness(103%) contrast(92%);
+}
+
 /* Floating Editorial Top Bar */
 .nyelva-topbar {
   position: fixed;

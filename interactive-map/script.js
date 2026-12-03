@@ -80,14 +80,15 @@ fetch('data/languages.geojson')
           icon: L.divIcon({
             html: diamondSVG,
             className: 'nyelva-diamond-marker',
-            iconSize:,
-            iconAnchor:,
-            popupAnchor: [0, -8]
+            iconSize: L.point(16, 16),
+            iconAnchor: L.point(8, 8),
+            popupAnchor: L.point(0, -8)
           })
         });
       },
       onEachFeature: (feature, layer) => {
         const lang = feature.properties.language;
+        const family = feature.properties.family || 'Language';
         const desc = feature.properties.description || '';
 
         layer.on('click', e => {
@@ -105,7 +106,7 @@ fetch('data/languages.geojson')
 
         layer.bindPopup(`
           <div>
-            <span class="popup-eyebrow">Language</span>
+            <span class="popup-eyebrow">${family}</span>
             <h3 class="popup-title">${lang}</h3>
             ${desc ? `<p class="popup-desc">${desc}</p>` : ''}
           </div>

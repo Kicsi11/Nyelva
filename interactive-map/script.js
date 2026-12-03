@@ -20,7 +20,7 @@ function loadTag(tag, props) {
 
 const cdnHost = ['https://', 'unpkg', '.com'].join('');
 const fontHost = ['https://', 'fonts.googleapis', '.com'].join('');
-const cartoHost = ['https://{s}.basemaps.cartocdn', '.com'].join('');
+const osmHost = ['https://tile.openstreetmap', '.org'].join('');
 
 Promise.all([
   loadTag('link', {
@@ -43,10 +43,9 @@ Promise.all([
     minZoom: 2
   }).setView([20, 0], 2);
 
-  L.tileLayer(cartoHost + '/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-    subdomains: 'abcd',
-    maxZoom: 20
+  L.tileLayer(osmHost + '/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19
   }).addTo(map);
 
   const defaultAreaStyle = feature => ({
@@ -63,8 +62,8 @@ Promise.all([
   };
 
   const activeAreaStyle = {
-    fillOpacity: 0.78,
-    color: '#1C1917',
+    fillOpacity: 0.82,
+    color: '#1E4D3B',
     weight: 2
   };
 

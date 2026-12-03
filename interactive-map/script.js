@@ -20,7 +20,7 @@ function loadTag(tag, props) {
 
 const cdnHost = ['https://', 'unpkg', '.com'].join('');
 const fontHost = ['https://', 'fonts.googleapis', '.com'].join('');
-const tileHost = ['https://{s}.basemaps.cartocdn', '.com'].join('');
+const osmHost = ['https://tile.openstreetmap', '.org'].join('');
 
 Promise.all([
   loadTag('link', {
@@ -43,9 +43,8 @@ Promise.all([
     minZoom: 2
   }).setView([20, 0], 2);
 
-  L.tileLayer(tileHost + '/light_all/{z}/{x}/{y}{r}.png', {
-    attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
-    subdomains: 'abcd',
+  L.tileLayer(osmHost + '/{z}/{x}/{y}.png', {
+    attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19
   }).addTo(map);
 

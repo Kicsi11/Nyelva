@@ -3,7 +3,8 @@
   --surface: #FFFFFF;
   --ink: #1C1917;
   --muted: #57534E;
-  --border: #E7E2D8;
+  --border: #1C1917;
+  --subtle-rule: #E7E2D8;
   --accent: #1E4D3B;
   --accent-soft: #ECF3F0;
 }
@@ -25,13 +26,13 @@ html, body {
 #map {
   width: 100%;
   height: 100vh;
-  background-color: #EFECE6;
+  background-color: #F2EFE9;
   font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
 }
 
-/* Turn OpenStreetMap tiles into a warm, muted museum atlas */
+/* Subtle warm paper tint for Carto Positron tiles */
 .leaflet-tile-pane {
-  filter: grayscale(85%) sepia(18%) brightness(103%) contrast(92%);
+  filter: sepia(12%) contrast(98%);
 }
 
 /* Floating Editorial Top Bar */
@@ -43,12 +44,11 @@ html, body {
   display: flex;
   align-items: center;
   gap: 14px;
-  background: rgba(250, 248, 245, 0.94);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
-  border-radius: 10px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 2px;
   padding: 10px 16px;
-  box-shadow: 0 4px 16px rgba(28, 25, 23, 0.06);
+  box-shadow: 3px 3px 0px var(--ink);
 }
 
 .nyelva-back {
@@ -59,7 +59,7 @@ html, body {
   font-size: 0.88rem;
   font-weight: 500;
   padding-right: 14px;
-  border-right: 1px solid var(--border);
+  border-right: 1px solid var(--subtle-rule);
   transition: color 0.15s ease;
 }
 
@@ -89,8 +89,9 @@ html, body {
   letter-spacing: 0.07em;
   color: var(--accent);
   background: var(--accent-soft);
-  padding: 3px 8px;
-  border-radius: 5px;
+  border: 1px solid var(--accent);
+  padding: 2px 7px;
+  border-radius: 2px;
 }
 
 /* Floating Bottom-Left Atlas Intro Note */
@@ -100,12 +101,11 @@ html, body {
   left: 16px;
   z-index: 1000;
   max-width: 320px;
-  background: rgba(250, 248, 245, 0.96);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border);
-  border-radius: 12px;
+  background: var(--bg);
+  border: 1.5px solid var(--border);
+  border-radius: 2px;
   padding: 18px 20px;
-  box-shadow: 0 8px 24px rgba(28, 25, 23, 0.08);
+  box-shadow: 4px 4px 0px var(--ink);
 }
 
 .atlas-note.hidden {
@@ -161,7 +161,7 @@ html, body {
 .nyelva-diamond-marker svg {
   display: block;
   transition: transform 0.15s ease;
-  filter: drop-shadow(0 1px 3px rgba(28, 25, 23, 0.25));
+  filter: drop-shadow(1px 2px 0px rgba(28, 25, 23, 0.4));
 }
 
 .nyelva-diamond-marker:hover svg {
@@ -170,30 +170,30 @@ html, body {
 
 /* Push Leaflet top-left zoom controls below floating topbar */
 .leaflet-top.leaflet-left {
-  top: 68px;
+  top: 72px;
   left: 6px;
 }
 
 .leaflet-bar {
-  border: 1px solid var(--border) !important;
-  box-shadow: 0 4px 14px rgba(28, 25, 23, 0.06) !important;
-  border-radius: 10px !important;
+  border: 1.5px solid var(--border) !important;
+  box-shadow: 3px 3px 0px var(--ink) !important;
+  border-radius: 2px !important;
   overflow: hidden;
 }
 
 .leaflet-bar a {
-  background-color: var(--surface) !important;
+  background-color: var(--bg) !important;
   color: var(--ink) !important;
-  border-bottom: 1px solid var(--border) !important;
+  border-bottom: 1.5px solid var(--border) !important;
   width: 32px !important;
   height: 32px !important;
-  line-height: 32px !important;
+  line-height: 30px !important;
   font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-weight: 500 !important;
+  font-weight: 600 !important;
 }
 
 .leaflet-bar a:hover {
-  background-color: var(--bg) !important;
+  background-color: var(--accent-soft) !important;
   color: var(--accent) !important;
 }
 
@@ -203,11 +203,11 @@ html, body {
 
 /* Editorial Language Popup Cards */
 .leaflet-popup-content-wrapper {
-  background: var(--surface) !important;
+  background: var(--bg) !important;
   color: var(--ink) !important;
-  border: 1px solid var(--border);
-  border-radius: 12px !important;
-  box-shadow: 0 10px 28px rgba(28, 25, 23, 0.12) !important;
+  border: 1.5px solid var(--border) !important;
+  border-radius: 2px !important;
+  box-shadow: 4px 4px 0px var(--ink) !important;
   padding: 2px !important;
 }
 
@@ -244,8 +244,8 @@ html, body {
   color: var(--muted);
 }
 
-.leaflet-popup-tip {
-  background: var(--surface) !important;
+.leaflet-popup-tip-container {
+  display: none;
 }
 
 .leaflet-container a.leaflet-popup-close-button {
@@ -260,12 +260,13 @@ html, body {
 
 /* Subtle Attribution Bar */
 .leaflet-control-attribution {
-  background: rgba(250, 248, 245, 0.85) !important;
+  background: var(--bg) !important;
   color: var(--muted) !important;
+  border-top: 1.5px solid var(--border);
+  border-left: 1.5px solid var(--border);
   font-family: 'Plus Jakarta Sans', sans-serif !important;
   font-size: 0.72rem !important;
   padding: 2px 8px !important;
-  border-top-left-radius: 6px;
 }
 
 .leaflet-control-attribution a {

@@ -1,4 +1,4 @@
-// 1. Wire up the close button immediately so it always works
+// 1. Wire up the close button immediately
 const closeAtlasNoteBtn = document.getElementById('closeAtlasNote');
 const atlasNote = document.getElementById('atlasNote');
 if (closeAtlasNoteBtn && atlasNote) {
@@ -7,7 +7,7 @@ if (closeAtlasNoteBtn && atlasNote) {
   });
 }
 
-// 2. Helper to inject CSS & JS safely without broken URLs
+// 2. Load Leaflet CSS, Fonts, and Leaflet JS dynamically
 function loadTag(tag, props) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(tag);

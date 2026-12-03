@@ -7,7 +7,8 @@ const map = L.map('map', {
 }).setView([20, 0], 2);
 
 // Muted cartographic basemap so language regions stand out cleanly
-L.tileLayer('https://{s}://{z}/{x}/{y}{r}.png', {
+const tileUrl = 'https://{s}.basemaps.cartocdn.com' + '/light_all/{z}/{x}/{y}{r}.png';
+L.tileLayer(tileUrl, {
   attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
   subdomains: 'abcd',
   maxZoom: 19

@@ -9,9 +9,8 @@
     "kind": "point",
     "color": "#1E4D3B",
     "radius": 95,
-    "status": "Vulnerable (Revitalized)",
-    "writing_direction": "Left-to-right",
-    "sample_phrase": "Kaixo, zer moduz? (Hello, how are you?)",
+    "vitality": "Vulnerable (Revitalized)",
+    "sample": "Kaixo, zer moduz?",
     "description": "Ancestry: Isolate language<br>L1 Speakers: ~760k<br>Script: Latin"
   },
   "geometry": {

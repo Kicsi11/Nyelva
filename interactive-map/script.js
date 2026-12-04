@@ -68,12 +68,13 @@ function buildFamilyColorMap(features) {
   return colorMap;
 }
 
-// 6. Clean, balanced pixel radius (5px to 16px) — never too big, always stays a true circle
-function getCircleRadius(speakers) {
+// 6. Balanced pixel radius that grows gently as you zoom in
+function getCircleRadius(speakers, zoom) {
   const minR = 5;
   const maxR = 16;
-  const scaled = Math.pow(Math.max(1000, speakers), 0.22) * 0.18;
-  return Math.max(minR, Math.min(maxR, Number(scaled.toFixed(1))));
+  const base = Math.max(minR, Math.min(maxR, Math.pow(Math.max(1000, speakers), 0.22) * 0.18));
+  const zoomScale = 1 + Math.max(0, zoom - 2) * 0.28;
+  return Number((base * zoomScale).toFixed(1));
 }
 
 // 7. Parse structured fields ("Ancestry", "L1 Speakers", "Script") out of description HTML
@@ -280,7 +281,7 @@ Promise.all([
         }
       }).addTo(map);
 
-      // ===== 2. FIXED-PIXEL CIRCLES WITH CENTERED LOCKED LABELS =====
+      // ===== 2. ZOOM-SCALED CIRCLES WITH CENTERED LOCKED LABELS =====
       const sortedPoints = [...pointFeatures].sort(
         (a, b) => parseSpeakerCount(b.properties) - parseSpeakerCount(a.properties)
       );
@@ -294,16 +295,14 @@ Promise.all([
         const speakers = parseSpeakerCount(props);
         const colors = getColors(props);
         const isMajor = speakers >= 5000000 || Boolean(areaLayersByLanguage[lang]);
-// L.circleMarker stays a crisp, true circle in screen pixels at every zoom level
 const circle = L.circleMarker(latlng, {
-radius: getCircleRadius(speakers),
+radius: getCircleRadius(speakers, map.getZoom()),
 fillColor: colors.solid,
 fillOpacity: 0.62,
 color: '#FAF8F5',
 weight: 1.5,
 opacity: 0.95
 }).addTo(map);
-// Tooltip locked directly to center of the circle so it never drifts on zoom
 circle.bindTooltip(shortName, {
 permanent: true,
 direction: 'center',
@@ -311,6 +310,7 @@ className: 'circle-center-label ' + (isMajor ? 'is-major' : 'is-minor')
 });
 circleRecords.push({
 lang: lang,
+speakers: speakers,
 circle: circle
 });
 circle.on('mouseover', () => {
@@ -332,11 +332,15 @@ selectLanguage(lang, props);
 });
 });
 function handleZoom() {
-if (map.getZoom() <= 3) {
+const z = map.getZoom();
+if (z <= 3) {
 mapContainer.classList.add('map-zoom-low');
 } else {
 mapContainer.classList.remove('map-zoom-low');
 }
+circleRecords.forEach(rec => {
+rec.circle.setRadius(getCircleRadius(rec.speakers, z));
+});
 }
 map.on('zoomend', handleZoom);
 handleZoom();

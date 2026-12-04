@@ -410,15 +410,18 @@ L.DomEvent.stopPropagation(e);
 selectLanguage(lang, props, latlng);
 });
 });
-function handleZoom() {
-if (map.getZoom() <= 3) {
-mapContainer.classList.add('map-zoom-low');
-} else {
-mapContainer.classList.remove('map-zoom-low');
-}
-// Reveal tooltips cleanly once zoom finishes
-requestAnimationFrame(() => mapContainer.classList.remove('is-zooming'));
-}
+      function handleZoom() {
+        if (map.getZoom() <= 3) {
+          mapContainer.classList.add('map-zoom-low');
+        } else {
+          mapContainer.classList.remove('map-zoom-low');
+        }
+
+        clearTimeout(zoomTimer);
+        zoomTimer = setTimeout(() => {
+          mapContainer.classList.remove('is-zooming');
+        }, 80);
+      }
 map.on('zoomend', handleZoom);
 handleZoom();
 // ===== 3. CLICK MAP BACKGROUND TO RESET =====

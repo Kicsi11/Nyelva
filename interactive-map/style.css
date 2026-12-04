@@ -157,17 +157,19 @@ html, body {
   color: var(--muted);
 }
 
-/* ===== CENTERED LANGUAGE LABEL OVER CIRCLES ===== */
-.bubble-label {
-  display: inline-block;
-  transform: translate(-50%, -50%);
+/* ===== CENTERED TOOLTIP LOCKED ON EACH CIRCLE ===== */
+.circle-center-label {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  font-family: 'Plus Jakarta Sans', sans-serif !important;
+  font-weight: 700 !important;
+  font-size: 11px !important;
+  color: #1C1917 !important;
   white-space: nowrap;
-  font-family: 'Plus Jakarta Sans', sans-serif;
-  font-weight: 700;
-  font-size: 11px;
-  color: #1C1917;
   pointer-events: none;
-  user-select: none;
   letter-spacing: -0.01em;
   text-shadow:
     -1.2px -1.2px 0 rgba(250, 248, 245, 0.95),
@@ -175,21 +177,15 @@ html, body {
     -1.2px  1.2px 0 rgba(250, 248, 245, 0.95),
      1.2px  1.2px 0 rgba(250, 248, 245, 0.95),
      0      1px   4px rgba(250, 248, 245, 0.98);
-  transition: opacity 0.2s ease, transform 0.15s ease;
 }
 
-.bubble-label.is-dimmed {
-  opacity: 0.25;
+.circle-center-label::before {
+  display: none !important;
 }
 
-.bubble-label.is-active {
-  font-size: 12.5px;
-  transform: translate(-50%, -50%) scale(1.08);
-}
-
-/* Hide smaller language names at world zoom (zoom <= 3) so labels never collide */
-.map-zoom-low .bubble-label.is-minor:not(.is-active) {
-  display: none;
+/* Hide minor labels at world zoom so labels don't overlap */
+.map-zoom-low .circle-center-label.is-minor {
+  display: none !important;
 }
 
 /* ===== MORPHED LANGUAGE DETAIL CARD (BOTTOM RIGHT) ===== */

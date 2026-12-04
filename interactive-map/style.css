@@ -276,6 +276,35 @@ html, body {
   .atlas-note {
     left: 12px;
     right: 12px;
+    /* Clean Cartographic Language Labels Next to Circles */
+.lang-circle-label {
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+  padding: 0 0 0 4px !important;
+  font-family: 'Newsreader', Georgia, serif !important;
+  font-size: 0.82rem !important;
+  font-weight: 600 !important;
+  color: var(--ink) !important;
+  white-space: nowrap;
+  pointer-events: none;
+  text-shadow:
+    -1px -1px 0 rgba(250, 248, 245, 0.92),
+     1px -1px 0 rgba(250, 248, 245, 0.92),
+    -1px  1px 0 rgba(250, 248, 245, 0.92),
+     1px  1px 0 rgba(250, 248, 245, 0.92),
+     0    1px 3px rgba(250, 248, 245, 0.95);
+}
+
+.lang-circle-label::before {
+  display: none !important;
+}
+
+/* Hide smaller/local language text when zoomed all the way out so labels don't pile up */
+.map-zoom-low .lang-circle-label.is-minor {
+  display: none !important;
+}
+
     bottom: 24px;
     max-width: none;
   }

@@ -68,14 +68,12 @@ function buildFamilyColorMap(features) {
   return colorMap;
 }
 
-// 6. True area-proportional circle radius in meters (keeps true circular shape on map zoom)
-function getCircleMeters(speakers, zoom) {
-  // Base radius in meters proportional to sqrt(speakers) so circle AREA is proportional to speakers
-  const baseMeters = Math.sqrt(Math.max(5000, speakers)) * 55;
-  // Slightly tighten radius at very close zoom so circles don't fill the whole screen
-  const zoomAdjust = Math.pow(0.82, Math.max(0, zoom - 3));
-  const clamped = Math.max(35000, Math.min(950000, baseMeters * zoomAdjust));
-  return clamped;
+// 6. Clean, balanced pixel radius (5px to 16px) — never too big, always stays a true circle
+function getCircleRadius(speakers) {
+  const minR = 5;
+  const maxR = 16;
+  const scaled = Math.pow(Math.max(1000, speakers), 0.22) * 0.18;
+  return Math.max(minR, Math.min(maxR, Number(scaled.toFixed(1))));
 }
 
 // 7. Parse structured fields ("Ancestry", "L1 Speakers", "Script") out of description HTML
@@ -152,9 +150,8 @@ Promise.all([
       const areaLayersByLanguage = {};
       const allAreaLayers = [];
       const circleRecords = [];
-      const labelElementsByLanguage = {};
-      const allLabelElements = [];
       const pointInfoByLanguage = {};
+      let activeLanguage = null;
 
       pointFeatures.forEach(f => {
         pointInfoByLanguage[f.properties.language] = f.properties;
@@ -213,6 +210,8 @@ Promise.all([
       }
 
       function selectLanguage(lang, props) {
+        activeLanguage = lang;
+
         allAreaLayers.forEach(l => l.setStyle({ fillOpacity: 0.12, weight: 0.8 }));
         (areaLayersByLanguage[lang] || []).forEach(l => {
           const colors = getColors(l.feature.properties);
@@ -228,43 +227,33 @@ Promise.all([
         circleRecords.forEach(rec => {
           if (rec.lang === lang) {
             rec.circle.setStyle({
-              fillOpacity: 0.78,
+              fillOpacity: 0.85,
               weight: 2.5,
               color: '#1C1917'
             });
             rec.circle.bringToFront();
+            rec.circle.openTooltip();
           } else {
             rec.circle.setStyle({
-              fillOpacity: 0.22,
+              fillOpacity: 0.25,
               weight: 1,
               color: '#FAF8F5'
             });
           }
         });
 
-        allLabelElements.forEach(el => {
-          el.classList.remove('is-active');
-          el.classList.add('is-dimmed');
-        });
-        (labelElementsByLanguage[lang] || []).forEach(el => {
-          el.classList.remove('is-dimmed');
-          el.classList.add('is-active');
-        });
-
         openDetailCard(props);
       }
 
       function resetSelection() {
+        activeLanguage = null;
         allAreaLayers.forEach(l => l.setStyle(defaultAreaStyle(l.feature)));
         circleRecords.forEach(rec => {
           rec.circle.setStyle({
-            fillOpacity: 0.52,
+            fillOpacity: 0.62,
             weight: 1.5,
             color: '#FAF8F5'
           });
-        });
-        allLabelElements.forEach(el => {
-          el.classList.remove('is-active', 'is-dimmed');
         });
         detailCard.classList.add('hidden');
       }
@@ -291,74 +280,63 @@ Promise.all([
         }
       }).addTo(map);
 
-      // ===== 2. GEOGRAPHIC PROPORTIONAL CIRCLES + CENTERED LANGUAGE LABELS =====
-      // Sort largest-to-smallest so smaller circles sit on top and stay clickable
-const sortedPoints = [...pointFeatures].sort(
-(a, b) => parseSpeakerCount(b.properties) - parseSpeakerCount(a.properties)
-);
-sortedPoints.forEach(feature => {
-const coords = feature.geometry.coordinates;
-const latlng = L.latLng(coords[1], coords[0]);
-const props = feature.properties;
-const lang = props.language || '';
-const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
-const speakers = parseSpeakerCount(props);
-const colors = getColors(props);
-const isMajor = speakers >= 5000000 || Boolean(areaLayersByLanguage[lang]);
-// True geographic circle (never warps into an oval)
-const circle = L.circle(latlng, {
-radius: getCircleMeters(speakers, map.getZoom()),
+      // ===== 2. FIXED-PIXEL CIRCLES WITH CENTERED LOCKED LABELS =====
+      const sortedPoints = [...pointFeatures].sort(
+        (a, b) => parseSpeakerCount(b.properties) - parseSpeakerCount(a.properties)
+      );
+
+      sortedPoints.forEach(feature => {
+        const coords = feature.geometry.coordinates;
+        const latlng = L.latLng(coords[1], coords[0]);
+        const props = feature.properties;
+        const lang = props.language || '';
+        const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+        const speakers = parseSpeakerCount(props);
+        const colors = getColors(props);
+        const isMajor = speakers >= 5000000 || Boolean(areaLayersByLanguage[lang]);
+// L.circleMarker stays a crisp, true circle in screen pixels at every zoom level
+const circle = L.circleMarker(latlng, {
+radius: getCircleRadius(speakers),
 fillColor: colors.solid,
-fillOpacity: 0.52,
+fillOpacity: 0.62,
 color: '#FAF8F5',
 weight: 1.5,
-opacity: 0.9
+opacity: 0.95
 }).addTo(map);
+// Tooltip locked directly to center of the circle so it never drifts on zoom
+circle.bindTooltip(shortName, {
+permanent: true,
+direction: 'center',
+className: 'circle-center-label ' + (isMajor ? 'is-major' : 'is-minor')
+});
 circleRecords.push({
 lang: lang,
-speakers: speakers,
 circle: circle
 });
 circle.on('mouseover', () => {
-circle.setStyle({ weight: 2.5, fillOpacity: 0.72 });
+if (activeLanguage !== lang) {
+circle.setStyle({ weight: 2.5, fillOpacity: 0.85 });
+}
 });
 circle.on('mouseout', () => {
-if (detailCard.classList.contains('hidden')) {
-circle.setStyle({ weight: 1.5, fillOpacity: 0.52 });
+if (activeLanguage !== lang) {
+circle.setStyle({
+weight: activeLanguage ? 1 : 1.5,
+fillOpacity: activeLanguage ? 0.25 : 0.62
+});
 }
 });
 circle.on('click', e => {
 L.DomEvent.stopPropagation(e);
 selectLanguage(lang, props);
 });
-// Centered text label that never clips long names like "Scottish Gaelic"
-const labelEl = document.createElement('span');
-labelEl.className = 'bubble-label ' + (isMajor ? 'is-major' : 'is-minor');
-labelEl.textContent = shortName;
-const labelMarker = L.marker(latlng, {
-interactive: false,
-icon: L.divIcon({
-html: labelEl,
-className: '',
-iconSize: L.point(0, 0),
-iconAnchor: L.point(0, 0)
-})
-}).addTo(map);
-if (!labelElementsByLanguage[lang]) labelElementsByLanguage[lang] = [];
-labelElementsByLanguage[lang].push(labelEl);
-allLabelElements.push(labelEl);
 });
-// Keep circle scale balanced & declutter minor labels on zoom
 function handleZoom() {
-const z = map.getZoom();
-if (z <= 3) {
+if (map.getZoom() <= 3) {
 mapContainer.classList.add('map-zoom-low');
 } else {
 mapContainer.classList.remove('map-zoom-low');
 }
-circleRecords.forEach(rec => {
-rec.circle.setRadius(getCircleMeters(rec.speakers, z));
-});
 }
 map.on('zoomend', handleZoom);
 handleZoom();

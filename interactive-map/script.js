@@ -7,6 +7,7 @@ if (closeAtlasNoteBtn && atlasNote) {
 
 const detailCard = document.getElementById('langDetailCard');
 const closeDetailBtn = document.getElementById('closeDetailCard');
+const detailZoomBtn = document.getElementById('detailZoomBtn');
 
 // 2. Load Leaflet CSS, Fonts, and Leaflet JS dynamically
 function loadTag(tag, props) {
@@ -23,7 +24,7 @@ const cdnHost = ['https://', 'unpkg', '.com'].join('');
 const fontHost = ['https://', 'fonts.googleapis', '.com'].join('');
 const osmHost = ['https://tile.openstreetmap', '.org'].join('');
 
-// 3. Parse speaker count from description (used as fallback when custom radius isn't set)
+// 3. Parse speaker count from description or numeric "speakers" property
 function parseSpeakerCount(props) {
   if (typeof props.speakers === 'number') return props.speakers;
 
@@ -41,7 +42,14 @@ function parseSpeakerCount(props) {
   return num;
 }
 
-// 4. Normalize family name so "Slavic language", "Slavic languages", and "Slavic" share ONE color
+function formatSpeakerShort(num) {
+  if (num >= 1000000000) return (num / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B L1 speakers';
+  if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M L1 speakers';
+  if (num >= 1000) return Math.round(num / 1000) + 'k L1 speakers';
+  return num.toLocaleString() + ' L1 speakers';
+}
+
+// 4. Normalize family name so "Slavic language" & "Slavic" share a fallback color
 function normalizeFamilyKey(rawFamily) {
   return (rawFamily || 'Other')
     .replace(/\blanguages?\b/gi, '')
@@ -49,7 +57,6 @@ function normalizeFamilyKey(rawFamily) {
     .toLowerCase();
 }
 
-// 5. Assign one distinct color to each normalized language family
 function buildFamilyColorMap(features) {
   const keys = Array.from(
     new Set(features.map(f => normalizeFamilyKey(f.properties.family)))
@@ -60,18 +67,14 @@ function buildFamilyColorMap(features) {
     const hue = Math.round((index * 137.508 + 18) % 360);
     const saturation = 54 + (index % 3) * 6;
     const lightness = 42 + (index % 2) * 5;
-    colorMap[key] = {
-      solid: 'hsl(' + hue + ', ' + saturation + '%, ' + lightness + '%)',
-      softBg: 'hsla(' + hue + ', ' + saturation + '%, ' + lightness + '%, 0.15)'
-    };
+    colorMap[key] = 'hsl(' + hue + ', ' + saturation + '%, ' + lightness + '%)';
   });
   return colorMap;
 }
 
-// 6. Use your custom "radius" (in km) if set in GeoJSON, otherwise calculate automatically
+// 5. Custom "radius" (in km) per language if specified, otherwise balanced speaker scale
 function getCircleMeters(props) {
   if (typeof props.radius === 'number' && props.radius > 0) {
-    // Values <= 2000 are treated as kilometers (e.g., 120 -> 120,000 meters)
     return props.radius <= 2000 ? props.radius * 1000 : props.radius;
   }
 
@@ -82,7 +85,7 @@ function getCircleMeters(props) {
   return Math.max(minMeters, Math.min(maxMeters, Math.round(scaled)));
 }
 
-// 7. Build rich detail rows from description + any extra GeoJSON fields
+// 6. Build structured rows from description + any extra GeoJSON fields
 const reservedProps = new Set([
   'language', 'family', 'kind', 'description', 'color', 'radius', 'speakers'
 ]);
@@ -97,7 +100,6 @@ function buildDetailRows(props) {
   const rows = [];
   const rawDesc = props.description || '';
 
-  // Parse existing <br>-separated lines from description
   const lines = rawDesc
     .split(/<br\s*\/?>/i)
     .map(line => line.replace(/<[^>]*>/g, '').trim())
@@ -108,20 +110,22 @@ function buildDetailRows(props) {
     if (colonIdx !== -1) {
       const label = line.slice(0, colonIdx).trim();
       const value = line.slice(colonIdx + 1).replace(/^:\s*/, '').trim();
-      if (label && value) rows.push({ label: label, value: value, isLong: value.length > 36 });
+      // Skip duplicate speaker line since the top meter bar displays it prominently
+      if (label && value && !/speakers/i.test(label)) {
+        rows.push({ label: label, value: value, isLong: value.length > 34 });
+      }
     } else {
-      rows.push({ label: 'Overview', value: line, isLong: line.length > 36 });
+      rows.push({ label: 'Overview', value: line, isLong: line.length > 34 });
     }
   });
 
-  // Automatically include any extra custom fields you add to GeoJSON (status, dialects, sample_phrase, etc.)
   Object.keys(props).forEach(key => {
     if (!reservedProps.has(key) && props[key] !== null && props[key] !== '') {
       const val = String(props[key]).trim();
       rows.push({
         label: formatPropLabel(key),
         value: val,
-        isLong: val.length > 36
+        isLong: val.length > 34
       });
     }
   });
@@ -159,17 +163,36 @@ Promise.all([
 
   const mapContainer = document.getElementById('map');
 
+  // Hide tooltips for the 250ms zoom animation so labels never jump to bottom-right
+  map.on('zoomstart', () => mapContainer.classList.add('is-zooming'));
+
   fetch('data/languages.geojson')
     .then(res => res.json())
     .then(data => {
       const familyColors = buildFamilyColorMap(data.features);
-      const getColors = props =>
-        familyColors[normalizeFamilyKey(props.family)] || {
-          solid: '#1E4D3B',
-          softBg: 'rgba(30, 77, 59, 0.15)'
-        };
+
+      // Custom "color" property on a language always wins; otherwise uses family color
+      function getLanguageColor(props) {
+        if (props.color && typeof props.color === 'string') {
+          return props.color.trim();
+        }
+        return familyColors[normalizeFamilyKey(props.family)] || '#1E4D3B';
+      }
 
       const pointFeatures = data.features.filter(f => f.properties.kind === 'point');
+
+      // Rank all languages by speaker count so the detail card can show "#4 of 59"
+      const rankedBySpeakers = [...pointFeatures].sort(
+        (a, b) => parseSpeakerCount(b.properties) - parseSpeakerCount(a.properties)
+      );
+      const maxSpeakers = Math.max(
+        ...rankedBySpeakers.map(f => parseSpeakerCount(f.properties)),
+        1
+      );
+      const rankByLanguage = {};
+      rankedBySpeakers.forEach((f, idx) => {
+        rankByLanguage[f.properties.language] = idx + 1;
+      });
 
       const countBadge = document.getElementById('langCountBadge');
       if (countBadge) {
@@ -180,38 +203,53 @@ Promise.all([
       const allAreaLayers = [];
       const circleRecords = [];
       const pointInfoByLanguage = {};
+      const coordsByLanguage = {};
       let activeLanguage = null;
+      let activeLatLng = null;
 
       pointFeatures.forEach(f => {
-        pointInfoByLanguage[f.properties.language] = f.properties;
+        const lang = f.properties.language;
+        pointInfoByLanguage[lang] = f.properties;
+        const c = f.geometry.coordinates;
+        coordsByLanguage[lang] = L.latLng(c[1], c[0]);
       });
 
-      const defaultAreaStyle = feature => {
-        const colors = getColors(feature.properties);
-        return {
-          color: '#FAF8F5',
-          weight: 1,
-          fillColor: colors.solid,
-          fillOpacity: 0.34
-        };
-      };
+      const defaultAreaStyle = feature => ({
+        color: '#FAF8F5',
+        weight: 1,
+        fillColor: getLanguageColor(feature.properties),
+        fillOpacity: 0.34
+      });
 
-      function openDetailCard(props) {
+      function openDetailCard(props, latlng) {
         const fullName = props.language || 'Unknown Language';
         const shortName = fullName.replace(/\s*\(.*?\)\s*/g, '').trim();
         const nativeMatch = fullName.match(/\((.*?)\)/);
         const nativeName = nativeMatch ? nativeMatch[1] : '';
         const family = props.family || 'Language';
-        const colors = getColors(props);
+        const color = getLanguageColor(props);
+        const speakers = parseSpeakerCount(props);
+        const rank = rankByLanguage[fullName];
 
-        document.getElementById('detailAccentBar').style.backgroundColor = colors.solid;
+        document.getElementById('detailAccentBar').style.backgroundColor = color;
         const familyEl = document.getElementById('detailFamily');
         familyEl.textContent = family;
-        familyEl.style.backgroundColor = colors.softBg;
-        familyEl.style.color = colors.solid;
+        familyEl.style.backgroundColor = '#FAF8F5';
+        familyEl.style.color = color;
+        familyEl.style.border = '1px solid ' + color;
 
         document.getElementById('detailTitle').textContent = shortName;
         document.getElementById('detailNative').textContent = nativeName;
+
+        // Speaker headline + relative bar + dataset rank
+        document.getElementById('detailSpeakerHeadline').textContent = formatSpeakerShort(speakers);
+        document.getElementById('detailRankBadge').textContent = rank
+          ? 'Rank #' + rank + ' of ' + pointFeatures.length
+          : '';
+        const pct = Math.max(6, Math.round(Math.pow(speakers / maxSpeakers, 0.32) * 100));
+        const meterFill = document.getElementById('detailMeterFill');
+        meterFill.style.width = pct + '%';
+        meterFill.style.backgroundColor = color;
 
         const statsContainer = document.getElementById('detailStats');
         statsContainer.innerHTML = '';
@@ -232,83 +270,93 @@ Promise.all([
           statsContainer.appendChild(div);
         });
 
-        detailCard.classList.remove('hidden');
-        detailCard.style.animation = 'none';
-        detailCard.offsetHeight;
-        detailCard.style.animation = '';
-      }
-
-      function selectLanguage(lang, props) {
-        activeLanguage = lang;
-
-        allAreaLayers.forEach(l => l.setStyle({ fillOpacity: 0.12, weight: 0.8 }));
-        (areaLayersByLanguage[lang] || []).forEach(l => {
-          const colors = getColors(l.feature.properties);
-          l.setStyle({
-            fillColor: colors.solid,
-            fillOpacity: 0.72,
-            color: '#1C1917',
-            weight: 2
-          });
-          l.bringToFront();
-        });
-
-        circleRecords.forEach(rec => {
-          if (rec.lang === lang) {
-            rec.circle.setStyle({
-              fillOpacity: 0.82,
-              weight: 2.5,
-              color: '#1C1917'
-            });
-            rec.circle.bringToFront();
-            rec.circle.openTooltip();
-          } else {
-            rec.circle.setStyle({
-              fillOpacity: 0.22,
-              weight: 1,
-              color: '#FAF8F5'
-            });
-          }
-        });
-
-        openDetailCard(props);
-      }
-
-      function resetSelection() {
-        activeLanguage = null;
-        allAreaLayers.forEach(l => l.setStyle(defaultAreaStyle(l.feature)));
-        circleRecords.forEach(rec => {
-          rec.circle.setStyle({
-            fillOpacity: 0.56,
-            weight: 1.5,
-            color: '#FAF8F5'
-          });
-        });
-        detailCard.classList.add('hidden');
-      }
-
-      if (closeDetailBtn) {
-        closeDetailBtn.addEventListener('click', resetSelection);
-      }
-
-      // ===== 1. AREA POLYGONS =====
-      L.geoJSON(data, {
-        filter: f => f.properties.kind === 'area',
-        style: defaultAreaStyle,
-        onEachFeature: (feature, layer) => {
-          const lang = feature.properties.language;
-          if (!areaLayersByLanguage[lang]) areaLayersByLanguage[lang] = [];
+        activeLatLng = latlng || coordsByLanguage[fullName] || null;
+        const coordsEl = document.getElementById('detailCoords');
+        if (activeLatLng) {
+          const latStr = Math.abs(activeLatLng.lat).toFixed(2) + (activeLatLng.lat >= 0 ? '°N' : '°S');
+const lngStr = Math.abs(activeLatLng.lng).toFixed(2) + (activeLatLng.lng >= 0 ? '°E' : '°W');
+coordsEl.textContent = latStr + ', ' + lngStr;
+detailZoomBtn.style.display = 'inline';
+} else {
+coordsEl.textContent = '';
+detailZoomBtn.style.display = 'none';
+}
+detailCard.classList.remove('hidden');
+detailCard.style.animation = 'none';
+detailCard.offsetHeight;
+detailCard.style.animation = '';
+}
+if (detailZoomBtn) {
+detailZoomBtn.addEventListener('click', () => {
+if (activeLatLng) {
+map.flyTo(activeLatLng, Math.max(5, map.getZoom()), { duration: 0.7 });
+}
+});
+}
+function selectLanguage(lang, props, latlng) {
+activeLanguage = lang;
+allAreaLayers.forEach(l => l.setStyle({ fillOpacity: 0.12, weight: 0.8 }));
+(areaLayersByLanguage[lang] || []).forEach(l => {
+l.setStyle({
+fillColor: getLanguageColor(l.feature.properties),
+fillOpacity: 0.72,
+color: '#1C1917',
+weight: 2
+});
+l.bringToFront();
+});
+circleRecords.forEach(rec => {
+if (rec.lang === lang) {
+rec.circle.setStyle({
+fillOpacity: 0.82,
+weight: 2.5,
+color: '#1C1917'
+});
+rec.circle.bringToFront();
+rec.circle.openTooltip();
+} else {
+rec.circle.setStyle({
+fillOpacity: 0.22,
+weight: 1,
+color: '#FAF8F5'
+});
+}
+});
+openDetailCard(props, latlng);
+}
+function resetSelection() {
+activeLanguage = null;
+activeLatLng = null;
+allAreaLayers.forEach(l => l.setStyle(defaultAreaStyle(l.feature)));
+circleRecords.forEach(rec => {
+rec.circle.setStyle({
+fillOpacity: 0.56,
+weight: 1.5,
+color: '#FAF8F5'
+});
+});
+detailCard.classList.add('hidden');
+}
+if (closeDetailBtn) {
+closeDetailBtn.addEventListener('click', resetSelection);
+}
+// ===== 1. AREA POLYGONS =====
+L.geoJSON(data, {
+filter: f => f.properties.kind === 'area',
+style: defaultAreaStyle,
+onEachFeature: (feature, layer) => {
+const lang = feature.properties.language;
+if (!areaLayersByLanguage[lang]) areaLayersByLanguage[lang] = [];
 areaLayersByLanguage[lang].push(layer);
 allAreaLayers.push(layer);
 const meta = pointInfoByLanguage[lang] || feature.properties;
 layer.on('click', e => {
 L.DomEvent.stopPropagation(e);
-selectLanguage(lang, meta);
+selectLanguage(lang, meta, e.latlng);
 });
 }
 }).addTo(map);
-// ===== 2. CUSTOM-SIZED GEOGRAPHIC CIRCLES + LOCKED CENTER LABELS =====
-// Sort largest-to-smallest (by final meter radius) so smaller circles always sit on top
+// ===== 2. CUSTOM-COLORED & CUSTOM-SIZED GEOGRAPHIC CIRCLES =====
 const sortedPoints = [...pointFeatures].sort(
 (a, b) => getCircleMeters(b.properties) - getCircleMeters(a.properties)
 );
@@ -319,11 +367,11 @@ const props = feature.properties;
 const lang = props.language || '';
 const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
 const radiusMeters = getCircleMeters(props);
-const colors = getColors(props);
+const color = getLanguageColor(props);
 const isMajor = radiusMeters >= 180000 || Boolean(areaLayersByLanguage[lang]);
 const circle = L.circle(latlng, {
 radius: radiusMeters,
-fillColor: colors.solid,
+fillColor: color,
 fillOpacity: 0.56,
 color: '#FAF8F5',
 weight: 1.5,
@@ -353,7 +401,7 @@ fillOpacity: activeLanguage ? 0.22 : 0.56
 });
 circle.on('click', e => {
 L.DomEvent.stopPropagation(e);
-selectLanguage(lang, props);
+selectLanguage(lang, props, latlng);
 });
 });
 function handleZoom() {
@@ -362,6 +410,8 @@ mapContainer.classList.add('map-zoom-low');
 } else {
 mapContainer.classList.remove('map-zoom-low');
 }
+// Reveal tooltips cleanly once zoom finishes
+requestAnimationFrame(() => mapContainer.classList.remove('is-zooming'));
 }
 map.on('zoomend', handleZoom);
 handleZoom();

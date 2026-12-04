@@ -1,4 +1,3 @@
-// 1. Wire up UI close buttons immediately
 const closeAtlasNoteBtn = document.getElementById('closeAtlasNote');
 const atlasNote = document.getElementById('atlasNote');
 if (closeAtlasNoteBtn && atlasNote) {
@@ -9,7 +8,6 @@ const detailCard = document.getElementById('langDetailCard');
 const closeDetailBtn = document.getElementById('closeDetailCard');
 const detailZoomBtn = document.getElementById('detailZoomBtn');
 
-// 2. Load Leaflet CSS, Fonts, and Leaflet JS dynamically
 function loadTag(tag, props) {
   return new Promise((resolve, reject) => {
     const el = document.createElement(tag);
@@ -24,7 +22,6 @@ const cdnHost = ['https://', 'unpkg', '.com'].join('');
 const fontHost = ['https://', 'fonts.googleapis', '.com'].join('');
 const osmHost = ['https://tile.openstreetmap', '.org'].join('');
 
-// 3. Parse speaker count from description or numeric "speakers" property
 function parseSpeakerCount(props) {
   if (typeof props.speakers === 'number') return props.speakers;
 
@@ -49,7 +46,6 @@ function formatSpeakerShort(num) {
   return num.toLocaleString() + ' L1 speakers';
 }
 
-// 4. Normalize family name so "Slavic language" & "Slavic" share a fallback color
 function normalizeFamilyKey(rawFamily) {
   return (rawFamily || 'Other')
     .replace(/\blanguages?\b/gi, '')
@@ -72,7 +68,6 @@ function buildFamilyColorMap(features) {
   return colorMap;
 }
 
-// 5. Custom "radius" (in km) per language if specified, otherwise balanced speaker scale
 function getCircleMeters(props) {
   if (typeof props.radius === 'number' && props.radius > 0) {
     return props.radius <= 2000 ? props.radius * 1000 : props.radius;
@@ -85,7 +80,6 @@ function getCircleMeters(props) {
   return Math.max(minMeters, Math.min(maxMeters, Math.round(scaled)));
 }
 
-// 6. Build structured rows from description + any extra GeoJSON fields
 const reservedProps = new Set([
   'language', 'family', 'kind', 'description', 'color', 'radius', 'speakers'
 ]);
@@ -110,7 +104,6 @@ function buildDetailRows(props) {
     if (colonIdx !== -1) {
       const label = line.slice(0, colonIdx).trim();
       const value = line.slice(colonIdx + 1).replace(/^:\s*/, '').trim();
-      // Skip duplicate speaker line since the top meter bar displays it prominently
       if (label && value && !/speakers/i.test(label)) {
         rows.push({ label: label, value: value, isLong: value.length > 34 });
       }
@@ -163,21 +156,11 @@ Promise.all([
 
   const mapContainer = document.getElementById('map');
 
-  // Hide tooltips for the 250ms zoom animation so labels never jump to bottom-right
-    let zoomTimer = null;
-
-  map.on('zoomstart', () => {
-    clearTimeout(zoomTimer);
-    mapContainer.classList.add('is-zooming');
-  });
-;
-  
   fetch('data/languages.geojson')
     .then(res => res.json())
     .then(data => {
       const familyColors = buildFamilyColorMap(data.features);
 
-      // Custom "color" property on a language always wins; otherwise uses family color
       function getLanguageColor(props) {
         if (props.color && typeof props.color === 'string') {
           return props.color.trim();
@@ -187,7 +170,6 @@ Promise.all([
 
       const pointFeatures = data.features.filter(f => f.properties.kind === 'point');
 
-      // Rank all languages by speaker count so the detail card can show "#4 of 59"
       const rankedBySpeakers = [...pointFeatures].sort(
         (a, b) => parseSpeakerCount(b.properties) - parseSpeakerCount(a.properties)
       );
@@ -247,7 +229,6 @@ Promise.all([
         document.getElementById('detailTitle').textContent = shortName;
         document.getElementById('detailNative').textContent = nativeName;
 
-        // Speaker headline + relative bar + dataset rank
         document.getElementById('detailSpeakerHeadline').textContent = formatSpeakerShort(speakers);
         document.getElementById('detailRankBadge').textContent = rank
           ? 'Rank #' + rank + ' of ' + pointFeatures.length
@@ -280,27 +261,31 @@ Promise.all([
         const coordsEl = document.getElementById('detailCoords');
         if (activeLatLng) {
           const latStr = Math.abs(activeLatLng.lat).toFixed(2) + (activeLatLng.lat >= 0 ? '°N' : '°S');
-const lngStr = Math.abs(activeLatLng.lng).toFixed(2) + (activeLatLng.lng >= 0 ? '°E' : '°W');
-coordsEl.textContent = latStr + ', ' + lngStr;
-detailZoomBtn.style.display = 'inline';
-} else {
-coordsEl.textContent = '';
-detailZoomBtn.style.display = 'none';
-}
-detailCard.classList.remove('hidden');
-detailCard.style.animation = 'none';
-detailCard.offsetHeight;
-detailCard.style.animation = '';
-}
-if (detailZoomBtn) {
-detailZoomBtn.addEventListener('click', () => {
-if (activeLatLng) {
-map.flyTo(activeLatLng, Math.max(5, map.getZoom()), { duration: 0.7 });
-}
-});
-}
-function selectLanguage(lang, props, latlng) {
-activeLanguage = lang;
+          const lngStr = Math.abs(activeLatLng.lng).toFixed(2) + (activeLatLng.lng >= 0 ? '°E' : '°W');
+          coordsEl.textContent = latStr + ', ' + lngStr;
+          detailZoomBtn.style.display = 'inline';
+        } else {
+          coordsEl.textContent = '';
+          detailZoomBtn.style.display = 'none';
+        }
+
+        detailCard.classList.remove('hidden');
+        detailCard.style.animation = 'none';
+        detailCard.offsetHeight;
+        detailCard.style.animation = '';
+      }
+
+      if (detailZoomBtn) {
+        detailZoomBtn.addEventListener('click', () => {
+          if (activeLatLng) {
+            map.flyTo(activeLatLng, Math.max(5, map.getZoom()), { duration: 0.7 });
+          }
+        });
+      }
+
+      function selectLanguage(lang, props, latlng) {
+        activeLanguage = lang;
+
 allAreaLayers.forEach(l => l.setStyle({ fillOpacity: 0.12, weight: 0.8 }));
 (areaLayersByLanguage[lang] || []).forEach(l => {
 l.setStyle({
@@ -319,13 +304,21 @@ weight: 2.5,
 color: '#1C1917'
 });
 rec.circle.bringToFront();
-rec.circle.openTooltip();
+if (rec.svgText && rec.svgText.parentNode) {
+rec.svgText.parentNode.appendChild(rec.svgText);
+rec.svgText.classList.add('is-active');
+rec.svgText.classList.remove('is-dimmed');
+}
 } else {
 rec.circle.setStyle({
 fillOpacity: 0.22,
 weight: 1,
 color: '#FAF8F5'
 });
+if (rec.svgText) {
+rec.svgText.classList.remove('is-active');
+rec.svgText.classList.add('is-dimmed');
+}
 }
 });
 openDetailCard(props, latlng);
@@ -340,6 +333,9 @@ fillOpacity: 0.56,
 weight: 1.5,
 color: '#FAF8F5'
 });
+if (rec.svgText) {
+rec.svgText.classList.remove('is-active', 'is-dimmed');
+}
 });
 detailCard.classList.add('hidden');
 }
@@ -362,7 +358,7 @@ selectLanguage(lang, meta, e.latlng);
 });
 }
 }).addTo(map);
-// ===== 2. CUSTOM-COLORED & CUSTOM-SIZED GEOGRAPHIC CIRCLES =====
+// ===== 2. GEOGRAPHIC CIRCLES WITH NATIVE SVG CENTERED TEXT =====
 const sortedPoints = [...pointFeatures].sort(
 (a, b) => getCircleMeters(b.properties) - getCircleMeters(a.properties)
 );
@@ -383,15 +379,14 @@ color: '#FAF8F5',
 weight: 1.5,
 opacity: 0.95
 }).addTo(map);
-circle.bindTooltip(shortName, {
-permanent: true,
-direction: 'center',
-className: 'circle-center-label ' + (isMajor ? 'is-major' : 'is-minor')
-});
-circleRecords.push({
+const rec = {
 lang: lang,
-circle: circle
-});
+latlng: latlng,
+isMajor: isMajor,
+circle: circle,
+svgText: null
+};
+circleRecords.push(rec);
 circle.on('mouseover', () => {
 if (activeLanguage !== lang) {
 circle.setStyle({ weight: 2.5, fillOpacity: 0.8 });
@@ -410,20 +405,45 @@ L.DomEvent.stopPropagation(e);
 selectLanguage(lang, props, latlng);
 });
 });
-      function handleZoom() {
-        if (map.getZoom() <= 3) {
-          mapContainer.classList.add('map-zoom-low');
-        } else {
-          mapContainer.classList.remove('map-zoom-low');
-        }
-
-        clearTimeout(zoomTimer);
-        zoomTimer = setTimeout(() => {
-          mapContainer.classList.remove('is-zooming');
-        }, 80);
-      }
-map.on('zoomend', handleZoom);
-handleZoom();
+// Sync native SVG  directly inside Leaflet's SVG overlay so labels NEVER drift or jump
+function syncSvgLabels() {
+const svg = map.getPanes().overlayPane.querySelector('svg');
+if (!svg) return;
+let textGroup = svg.querySelector('#nyelva-label-layer');
+if (!textGroup) {
+textGroup = document.createElementNS('w3.org', 'g');
+textGroup.setAttribute('id', 'nyelva-label-layer');
+svg.appendChild(textGroup);
+} else {
+// Keep text layer on top of all circle paths
+svg.appendChild(textGroup);
+}
+const isLowZoom = map.getZoom() <= 3;
+circleRecords.forEach(rec => {
+if (!rec.svgText) {
+const textEl = document.createElementNS('w3.org', 'text');
+textEl.textContent = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+textEl.setAttribute('text-anchor', 'middle');
+textEl.setAttribute('dominant-baseline', 'central');
+textEl.setAttribute(
+'class',
+'svg-circle-label ' + (rec.isMajor ? 'is-major' : 'is-minor')
+);
+textGroup.appendChild(textEl);
+rec.svgText = textEl;
+}
+const pt = map.latLngToLayerPoint(rec.latlng);
+rec.svgText.setAttribute('x', pt.x);
+rec.svgText.setAttribute('y', pt.y);
+if (isLowZoom && !rec.isMajor && activeLanguage !== rec.lang) {
+rec.svgText.style.display = 'none';
+} else {
+rec.svgText.style.display = '';
+}
+});
+}
+map.on('viewreset moveend zoomend', syncSvgLabels);
+syncSvgLabels();
 // ===== 3. CLICK MAP BACKGROUND TO RESET =====
 map.on('click', resetSelection);
 })

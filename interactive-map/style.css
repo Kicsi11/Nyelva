@@ -29,9 +29,18 @@ html, body {
   font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
 }
 
-/* Muted museum-atlas filter on OpenStreetMap tiles */
 .leaflet-tile-pane {
   filter: grayscale(88%) sepia(16%) brightness(103%) contrast(92%);
+}
+
+/* Prevent 1-frame bottom-right label glitch during zoom animation */
+.is-zooming .leaflet-tooltip-pane {
+  opacity: 0 !important;
+  transition: none !important;
+}
+
+.leaflet-tooltip-pane {
+  transition: opacity 0.12s ease;
 }
 
 /* Floating Editorial Top Bar */
@@ -183,18 +192,17 @@ html, body {
   display: none !important;
 }
 
-/* Hide minor labels at world zoom so labels don't overlap */
 .map-zoom-low .circle-center-label.is-minor {
   display: none !important;
 }
 
-/* ===== MORPHED LANGUAGE DETAIL CARD (BOTTOM RIGHT) ===== */
+/* ===== RICH LANGUAGE DETAIL CARD (BOTTOM RIGHT) ===== */
 .lang-detail-card {
   position: fixed;
   bottom: 24px;
   right: 16px;
   z-index: 1001;
-  width: 320px;
+  width: 340px;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: 14px;
@@ -225,7 +233,7 @@ html, body {
 }
 
 .detail-body {
-  padding: 18px 20px 20px;
+  padding: 18px 20px 18px;
 }
 
 .detail-header {
@@ -273,12 +281,51 @@ html, body {
 .detail-native {
   font-size: 0.92rem;
   color: var(--muted);
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   font-style: italic;
 }
 
 .detail-native:empty {
   display: none;
+}
+
+/* Speaker Meter Bar */
+.detail-meter-wrap {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 9px 11px;
+  margin-bottom: 12px;
+}
+
+.detail-meter-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.detail-meter-labels span:last-child {
+  color: var(--muted);
+  font-weight: 500;
+}
+
+.detail-meter-track {
+  height: 5px;
+  width: 100%;
+  background: var(--border);
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.detail-meter-fill {
+  height: 100%;
+  width: 0%;
+  background: var(--accent);
+  border-radius: 99px;
+  transition: width 0.3s ease;
 }
 
 .detail-stats {
@@ -294,7 +341,12 @@ html, body {
   justify-content: space-between;
   align-items: baseline;
   gap: 12px;
-  font-size: 0.86rem;
+  font-size: 0.85rem;
+}
+
+.detail-row.is-stacked {
+  flex-direction: column;
+  gap: 3px;
 }
 
 .detail-label {
@@ -307,6 +359,43 @@ html, body {
   color: var(--ink);
   font-weight: 600;
   text-align: right;
+}
+
+.detail-row.is-stacked .detail-value {
+  text-align: left;
+  font-weight: 500;
+  line-height: 1.45;
+}
+
+/* Card Footer Actions */
+.detail-actions {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.detail-coords {
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.detail-zoom-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  cursor: pointer;
+}
+
+.detail-zoom-btn:hover {
+  text-decoration: underline;
 }
 
 /* Leaflet Controls */

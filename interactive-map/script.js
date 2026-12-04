@@ -279,7 +279,18 @@ Promise.all([
 const shortName = fullName.replace(/\s*\(.*?\)\s*/g, '').trim();
 // Scale font size subtly with circle diameter
 const fontSize = Math.max(9, Math.min(13, Math.round(diameter * 0.19)));
-const bubbleHTML = <div class="lang-bubble" style=" width: ${diameter}px; height: ${diameter}px; background-color: ${colors.translucent}; font-size: ${fontSize}px; " title="${fullName}" >${shortName}</div>;
+          const bubbleHTML = `
+            <div
+              class="lang-bubble"
+              style="
+                width: ${diameter}px;
+                height: ${diameter}px;
+                background-color: ${colors.translucent};
+                font-size: ${fontSize}px;
+              "
+              title="${fullName}"
+            >${shortName}</div>
+          `;
 return L.marker(latlng, {
 icon: L.divIcon({
 html: bubbleHTML,

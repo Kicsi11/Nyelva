@@ -167,30 +167,28 @@ html, body {
 }
 
 /* ===== CENTERED TOOLTIP LOCKED ON EACH CIRCLE ===== */
-.circle-center-label {
-  background: transparent !important;
-  border: none !important;
-  box-shadow: none !important;
-  padding: 0 !important;
-  margin: -7px 0 0 0 !important;
-  transform-origin: center center !important;
-  text-align: center !important;
-  font-family: 'Plus Jakarta Sans', sans-serif !important;
-  font-weight: 700 !important;
-  font-size: 11px !important;
-  line-height: 14px !important;
-  color: #1C1917 !important;
-  white-space: nowrap;
+.svg-circle-label {
+  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-weight: 700;
+  font-size: 11px;
+  fill: #1C1917;
+  paint-order: stroke fill;
+  stroke: rgba(250, 248, 245, 0.94);
+  stroke-width: 3.5px;
+  stroke-linejoin: round;
   pointer-events: none;
-  letter-spacing: -0.01em;
-  text-shadow:
-    -1.2px -1.2px 0 rgba(250, 248, 245, 0.95),
-     1.2px -1.2px 0 rgba(250, 248, 245, 0.95),
-    -1.2px  1.2px 0 rgba(250, 248, 245, 0.95),
-     1.2px  1.2px 0 rgba(250, 248, 245, 0.95),
-     0      1px   4px rgba(250, 248, 245, 0.98);
+  user-select: none;
+  transition: opacity 0.15s ease;
 }
 
+.svg-circle-label.is-dimmed {
+  opacity: 0.25;
+}
+
+.svg-circle-label.is-active {
+  font-size: 12.5px;
+  opacity: 1;
+}
 .circle-center-label::before {
   display: none !important;
 }

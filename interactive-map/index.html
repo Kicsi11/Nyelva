@@ -18,12 +18,26 @@
 
   <aside class="atlas-note" id="atlasNote" aria-label="About this map">
     <div class="atlas-note-header">
-      <span class="atlas-note-eyebrow">59 Languages Mapped</span>
+      <span class="atlas-note-eyebrow" id="langCountBadge">Loading Atlas...</span>
       <button class="atlas-note-close" id="closeAtlasNote" type="button" aria-label="Close note">&times;</button>
     </div>
     <h2>World Language Map</h2>
-    <p>Click any diamond marker to highlight where a language is predominantly spoken or originated. Because boundaries between dialects and languages are fluid, regions are approximate.</p>
+    <p>Circle area is proportional to L1 speaker count, and colors represent distinct language families. Click any circle to inspect its ancestry, script, and region.</p>
   </aside>
+
+  <!-- Active Language Detail Card (appears when a circle/region is clicked) -->
+  <section class="lang-detail-card hidden" id="langDetailCard" aria-live="polite">
+    <div class="detail-accent-bar" id="detailAccentBar"></div>
+    <div class="detail-body">
+      <div class="detail-header">
+        <span class="detail-family" id="detailFamily">Family</span>
+        <button class="detail-close" id="closeDetailCard" type="button" aria-label="Close language details">&times;</button>
+      </div>
+      <h2 class="detail-title" id="detailTitle">Language</h2>
+      <p class="detail-native" id="detailNative"></p>
+      <div class="detail-stats" id="detailStats"></div>
+    </div>
+  </section>
 
   <div id="map"></div>
 

@@ -23,7 +23,7 @@ const cdnHost = ['https://', 'unpkg', '.com'].join('');
 const fontHost = ['https://', 'fonts.googleapis', '.com'].join('');
 const osmHost = ['https://tile.openstreetmap', '.org'].join('');
 
-// 3. Parse speaker count from description (e.g., "~760k", "~5.2 Million", "1.2 Billion")
+// 3. Parse speaker count from description (used as fallback when custom radius isn't set)
 function parseSpeakerCount(props) {
   if (typeof props.speakers === 'number') return props.speakers;
 
@@ -68,19 +68,36 @@ function buildFamilyColorMap(features) {
   return colorMap;
 }
 
-// 6. Fixed geographic radius in meters — covers the exact same land at every zoom level
-function getCircleMeters(speakers) {
-  const minMeters = 45000;   // ~45 km for small/local languages (was 65 km)
-  const maxMeters = 580000;  // ~580 km for major languages (was 850 km)
-  const scaled = Math.pow(Math.max(1000, speakers), 0.35) * 480; // was 680
+// 6. Use your custom "radius" (in km) if set in GeoJSON, otherwise calculate automatically
+function getCircleMeters(props) {
+  if (typeof props.radius === 'number' && props.radius > 0) {
+    // Values <= 2000 are treated as kilometers (e.g., 120 -> 120,000 meters)
+    return props.radius <= 2000 ? props.radius * 1000 : props.radius;
+  }
+
+  const speakers = parseSpeakerCount(props);
+  const minMeters = 45000;
+  const maxMeters = 580000;
+  const scaled = Math.pow(Math.max(1000, speakers), 0.35) * 480;
   return Math.max(minMeters, Math.min(maxMeters, Math.round(scaled)));
 }
 
-// 7. Parse structured fields ("Ancestry", "L1 Speakers", "Script") out of description HTML
-function parseDescriptionRows(props) {
+// 7. Build rich detail rows from description + any extra GeoJSON fields
+const reservedProps = new Set([
+  'language', 'family', 'kind', 'description', 'color', 'radius', 'speakers'
+]);
+
+function formatPropLabel(key) {
+  return key
+    .replace(/[_-]+/g, ' ')
+    .replace(/\b\w/g, char => char.toUpperCase());
+}
+
+function buildDetailRows(props) {
   const rows = [];
   const rawDesc = props.description || '';
 
+  // Parse existing <br>-separated lines from description
   const lines = rawDesc
     .split(/<br\s*\/?>/i)
     .map(line => line.replace(/<[^>]*>/g, '').trim())
@@ -91,14 +108,26 @@ function parseDescriptionRows(props) {
     if (colonIdx !== -1) {
       const label = line.slice(0, colonIdx).trim();
       const value = line.slice(colonIdx + 1).replace(/^:\s*/, '').trim();
-      if (label && value) rows.push({ label: label, value: value });
+      if (label && value) rows.push({ label: label, value: value, isLong: value.length > 36 });
     } else {
-      rows.push({ label: 'Notes', value: line });
+      rows.push({ label: 'Overview', value: line, isLong: line.length > 36 });
+    }
+  });
+
+  // Automatically include any extra custom fields you add to GeoJSON (status, dialects, sample_phrase, etc.)
+  Object.keys(props).forEach(key => {
+    if (!reservedProps.has(key) && props[key] !== null && props[key] !== '') {
+      const val = String(props[key]).trim();
+      rows.push({
+        label: formatPropLabel(key),
+        value: val,
+        isLong: val.length > 36
+      });
     }
   });
 
   if (rows.length === 0) {
-    rows.push({ label: 'Family', value: props.family || 'Unknown' });
+    rows.push({ label: 'Family', value: props.family || 'Unknown', isLong: false });
   }
   return rows;
 }
@@ -186,9 +215,9 @@ Promise.all([
 
         const statsContainer = document.getElementById('detailStats');
         statsContainer.innerHTML = '';
-        parseDescriptionRows(props).forEach(row => {
+        buildDetailRows(props).forEach(row => {
           const div = document.createElement('div');
-          div.className = 'detail-row';
+          div.className = row.isLong ? 'detail-row is-stacked' : 'detail-row';
 
           const labelSpan = document.createElement('span');
           labelSpan.className = 'detail-label';
@@ -269,41 +298,37 @@ Promise.all([
         onEachFeature: (feature, layer) => {
           const lang = feature.properties.language;
           if (!areaLayersByLanguage[lang]) areaLayersByLanguage[lang] = [];
-          areaLayersByLanguage[lang].push(layer);
-          allAreaLayers.push(layer);
-
-          const meta = pointInfoByLanguage[lang] || feature.properties;
-          layer.on('click', e => {
-            L.DomEvent.stopPropagation(e);
-            selectLanguage(lang, meta);
-          });
-        }
-      }).addTo(map);
-
-      // ===== 2. FIXED-FOOTPRINT GEOGRAPHIC CIRCLES WITH LOCKED CENTER LABELS =====
-      const sortedPoints = [...pointFeatures].sort(
-        (a, b) => parseSpeakerCount(b.properties) - parseSpeakerCount(a.properties)
-      );
-
-      sortedPoints.forEach(feature => {
-        const coords = feature.geometry.coordinates;
-        const latlng = L.latLng(coords[1], coords[0]);
-        const props = feature.properties;
-        const lang = props.language || '';
-        const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
-        const speakers = parseSpeakerCount(props);
-        const colors = getColors(props);
-const isMajor = speakers >= 10000000 || Boolean(areaLayersByLanguage[lang]);
-// L.circle keeps a fixed geographic meter footprint on the land as you zoom
+areaLayersByLanguage[lang].push(layer);
+allAreaLayers.push(layer);
+const meta = pointInfoByLanguage[lang] || feature.properties;
+layer.on('click', e => {
+L.DomEvent.stopPropagation(e);
+selectLanguage(lang, meta);
+});
+}
+}).addTo(map);
+// ===== 2. CUSTOM-SIZED GEOGRAPHIC CIRCLES + LOCKED CENTER LABELS =====
+// Sort largest-to-smallest (by final meter radius) so smaller circles always sit on top
+const sortedPoints = [...pointFeatures].sort(
+(a, b) => getCircleMeters(b.properties) - getCircleMeters(a.properties)
+);
+sortedPoints.forEach(feature => {
+const coords = feature.geometry.coordinates;
+const latlng = L.latLng(coords[1], coords[0]);
+const props = feature.properties;
+const lang = props.language || '';
+const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+const radiusMeters = getCircleMeters(props);
+const colors = getColors(props);
+const isMajor = radiusMeters >= 180000 || Boolean(areaLayersByLanguage[lang]);
 const circle = L.circle(latlng, {
-radius: getCircleMeters(speakers),
+radius: radiusMeters,
 fillColor: colors.solid,
 fillOpacity: 0.56,
 color: '#FAF8F5',
 weight: 1.5,
 opacity: 0.95
 }).addTo(map);
-// Native Leaflet tooltip locked to the circle's center coordinate
 circle.bindTooltip(shortName, {
 permanent: true,
 direction: 'center',

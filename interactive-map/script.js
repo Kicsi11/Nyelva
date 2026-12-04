@@ -406,42 +406,48 @@ selectLanguage(lang, props, latlng);
 });
 });
 // Sync native SVG  directly inside Leaflet's SVG overlay so labels NEVER drift or jump
-function syncSvgLabels() {
-const svg = map.getPanes().overlayPane.querySelector('svg');
-if (!svg) return;
-let textGroup = svg.querySelector('#nyelva-label-layer');
-if (!textGroup) {
-textGroup = document.createElementNS('w3.org', 'g');
-textGroup.setAttribute('id', 'nyelva-label-layer');
-svg.appendChild(textGroup);
-} else {
-// Keep text layer on top of all circle paths
-svg.appendChild(textGroup);
-}
-const isLowZoom = map.getZoom() <= 3;
-circleRecords.forEach(rec => {
-if (!rec.svgText) {
-const textEl = document.createElementNS('w3.org', 'text');
-textEl.textContent = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
-textEl.setAttribute('text-anchor', 'middle');
-textEl.setAttribute('dominant-baseline', 'central');
-textEl.setAttribute(
-'class',
-'svg-circle-label ' + (rec.isMajor ? 'is-major' : 'is-minor')
-);
-textGroup.appendChild(textEl);
-rec.svgText = textEl;
-}
-const pt = map.latLngToLayerPoint(rec.latlng);
-rec.svgText.setAttribute('x', pt.x);
-rec.svgText.setAttribute('y', pt.y);
-if (isLowZoom && !rec.isMajor && activeLanguage !== rec.lang) {
-rec.svgText.style.display = 'none';
-} else {
-rec.svgText.style.display = '';
-}
-});
-}
+      function syncSvgLabels() {
+        const svg = map.getPanes().overlayPane.querySelector('svg');
+        if (!svg) return;
+
+        const svgNS = ['http://', 'www.w3', '.org/2000/svg'].join('');
+
+        let textGroup = svg.querySelector('#nyelva-label-layer');
+        if (!textGroup) {
+          textGroup = document.createElementNS(svgNS, 'g');
+          textGroup.setAttribute('id', 'nyelva-label-layer');
+          svg.appendChild(textGroup);
+        } else {
+          svg.appendChild(textGroup);
+        }
+
+        const isLowZoom = map.getZoom() <= 3;
+
+        circleRecords.forEach(rec => {
+          if (!rec.svgText) {
+            const textEl = document.createElementNS(svgNS, 'text');
+            textEl.textContent = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+            textEl.setAttribute('text-anchor', 'middle');
+            textEl.setAttribute('dominant-baseline', 'central');
+            textEl.setAttribute(
+              'class',
+              'svg-circle-label ' + (rec.isMajor ? 'is-major' : 'is-minor')
+            );
+            textGroup.appendChild(textEl);
+            rec.svgText = textEl;
+          }
+
+          const pt = map.latLngToLayerPoint(rec.latlng);
+          rec.svgText.setAttribute('x', pt.x);
+          rec.svgText.setAttribute('y', pt.y);
+
+          if (isLowZoom && !rec.isMajor && activeLanguage !== rec.lang) {
+            rec.svgText.style.display = 'none';
+          } else {
+            rec.svgText.style.display = '';
+          }
+        });
+      }
 map.on('viewreset moveend zoomend', syncSvgLabels);
 syncSvgLabels();
 // ===== 3. CLICK MAP BACKGROUND TO RESET =====

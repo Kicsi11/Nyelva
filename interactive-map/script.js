@@ -164,8 +164,14 @@ Promise.all([
   const mapContainer = document.getElementById('map');
 
   // Hide tooltips for the 250ms zoom animation so labels never jump to bottom-right
-  map.on('zoomstart', () => mapContainer.classList.add('is-zooming'));
+    let zoomTimer = null;
 
+  map.on('zoomstart', () => {
+    clearTimeout(zoomTimer);
+    mapContainer.classList.add('is-zooming');
+  });
+;
+  
   fetch('data/languages.geojson')
     .then(res => res.json())
     .then(data => {

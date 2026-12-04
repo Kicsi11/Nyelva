@@ -28,7 +28,7 @@ function parseSpeakerCount(props) {
 
   const desc = props.description || '';
   const match = desc.match(/Speakers:\s*~?\s*([\d.,]+)\s*(k|m|million|b|billion)?/i);
-  if (!match) return 100000; // fallback if missing
+  if (!match) return 100000;
 
   let num = parseFloat(match[1].replace(/,/g, ''));
   const unit = (match[2] || '').toLowerCase();
@@ -40,16 +40,18 @@ function parseSpeakerCount(props) {
   return num;
 }
 
-// 4. Convert speaker count to a balanced visual radius (in pixels)
+// 4. Compact, subtle radius range (4px to 14px) using log scale so differences are gentle
 function getCircleRadius(speakers) {
-  const minRadius = 5;
-  const maxRadius = 34;
-  // Square-root scale so circle area reflects speaker count cleanly
-  const scaled = Math.sqrt(speakers / 100000) * 3.2;
-  return Math.max(minRadius, Math.min(maxRadius, Math.round(scaled)));
+  const minRadius = 4;
+  const maxRadius = 14;
+  // Log scale keeps 50k and 500M within a tight, clean 4px–14px range
+  const logVal = Math.log10(Math.max(1000, speakers)); // ~3 (1k) to ~9 (1B)
+  const normalized = (logVal - 3) / 6; // 0 to 1
+  const radius = minRadius + normalized * (maxRadius - minRadius);
+  return Math.max(minRadius, Math.min(maxRadius, Number(radius.toFixed(1))));
 }
 
-// Color palette by language family (fallback if feature has no color)
+// Color palette by language family
 const familyColors = {
   'Indo-European': '#2B5B84',
   'Germanic': '#2B5B84',
@@ -100,6 +102,18 @@ Promise.all([
     maxZoom: 19
   }).addTo(map);
 
+  // Declutter smaller language labels when zoomed all the way out
+  const mapContainer = document.getElementById('map');
+  function updateZoomClass() {
+    if (map.getZoom() <= 3) {
+      mapContainer.classList.add('map-zoom-low');
+    } else {
+      mapContainer.classList.remove('map-zoom-low');
+    }
+  }
+  map.on('zoomend', updateZoomClass);
+  updateZoomClass();
+
   const defaultAreaStyle = feature => ({
     color: '#FAF8F5',
     weight: 1,
@@ -128,7 +142,6 @@ Promise.all([
       const allCircleLayers = [];
       const pointInfoByLanguage = {};
 
-      // Update the intro card count dynamically to match whatever GeoJSON is loaded
       const pointFeatures = data.features.filter(f => f.properties.kind === 'point');
       const countBadge = document.querySelector('.atlas-note-eyebrow');
       if (countBadge && pointFeatures.length > 0) {
@@ -161,7 +174,7 @@ Promise.all([
 
         allCircleLayers.forEach(c => c.setStyle({ fillOpacity: 0.25, weight: 1 }));
         (circleLayersByLanguage[lang] || []).forEach(c => {
-          c.setStyle({ fillOpacity: 0.85, weight: 2.5, color: '#1C1917' });
+          c.setStyle({ fillOpacity: 0.85, weight: 2, color: '#1C1917' });
           c.bringToFront();
         });
       }
@@ -196,7 +209,7 @@ Promise.all([
         }
       }).addTo(map);
 
-      // ===== 2. PROPORTIONAL CIRCLES (Sorted largest -> smallest so small ones stay on top) =====
+      // ===== 2. COMPACT PROPORTIONAL CIRCLES + LANGUAGE LABELS =====
       const sortedPoints = {
         type: 'FeatureCollection',
         features: [...pointFeatures].sort(
@@ -221,13 +234,25 @@ Promise.all([
         },
         onEachFeature: (feature, layer) => {
           const lang = feature.properties.language;
+          const speakers = parseSpeakerCount(feature.properties);
+          const radius = getCircleRadius(speakers);
+          const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+          const isMajor = speakers >= 5_000_000 || Boolean(areaLayersByLanguage[lang]);
+
           if (!circleLayersByLanguage[lang]) circleLayersByLanguage[lang] = [];
           circleLayersByLanguage[lang].push(layer);
           allCircleLayers.push(layer);
 
-          // Subtle hover feedback
+          // Permanent label positioned cleanly to the right of each circle
+          layer.bindTooltip(shortName, {
+            permanent: true,
+            direction: 'right',
+            offset: [radius + 2, 0],
+            className: `lang-circle-label ${isMajor ? 'is-major' : 'is-minor'}`
+          });
+
           layer.on('mouseover', () => {
-            layer.setStyle({ weight: 2.5, fillOpacity: 0.78 });
+            layer.setStyle({ weight: 2, fillOpacity: 0.8 });
           });
           layer.on('mouseout', () => {
             layer.setStyle({ weight: 1.5, fillOpacity: 0.55 });

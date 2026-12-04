@@ -70,11 +70,9 @@ function buildFamilyColorMap(features) {
 
 // 6. Balanced pixel radius that grows gently as you zoom in
 function getCircleRadius(speakers, zoom) {
-  const minR = 5;
-  const maxR = 16;
-  const base = Math.max(minR, Math.min(maxR, Math.pow(Math.max(1000, speakers), 0.22) * 0.18));
-  const zoomScale = 1 + Math.max(0, zoom - 2) * 0.28;
-  return Number((base * zoomScale).toFixed(1));
+  const base = Math.max(5, Math.min(15, Math.pow(Math.max(1000, speakers), 0.22) * 0.17));
+  const zoomScale = Math.pow(1.65, Math.max(0, zoom - 2));
+  return Math.min(75, Number((base * zoomScale).toFixed(1)));
 }
 
 // 7. Parse structured fields ("Ancestry", "L1 Speakers", "Script") out of description HTML

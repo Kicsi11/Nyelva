@@ -266,7 +266,7 @@ Promise.all([
           if (row.isVitality) {
             const pill = document.createElement('span');
             pill.className = 'vitality-pill';
-            if (/endangered|critically|severely|moribund/i.test(row.value)) {
+            if (/endangered|extinct|critically|severely|moribund/i.test(row.value)) {
               pill.classList.add('is-endangered');
             } else if (/vulnerable|threatened|declining/i.test(row.value)) {
               pill.classList.add('is-vulnerable');

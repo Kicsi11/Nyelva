@@ -68,11 +68,12 @@ function buildFamilyColorMap(features) {
   return colorMap;
 }
 
-// 6. Balanced pixel radius that grows gently as you zoom in
-function getCircleRadius(speakers, zoom) {
-  const base = Math.max(5, Math.min(15, Math.pow(Math.max(1000, speakers), 0.22) * 0.17));
-  const zoomScale = Math.pow(1.65, Math.max(0, zoom - 2));
-  return Math.min(75, Number((base * zoomScale).toFixed(1)));
+// 6. Fixed geographic radius in meters — covers the exact same land at every zoom level
+function getCircleMeters(speakers) {
+  const minMeters = 65000;   // ~65 km for small/local languages
+  const maxMeters = 850000;  // ~850 km for global giants (English, Mandarin, Russian, Spanish)
+  const scaled = Math.pow(Math.max(1000, speakers), 0.35) * 680;
+  return Math.max(minMeters, Math.min(maxMeters, Math.round(scaled)));
 }
 
 // 7. Parse structured fields ("Ancestry", "L1 Speakers", "Script") out of description HTML
@@ -226,7 +227,7 @@ Promise.all([
         circleRecords.forEach(rec => {
           if (rec.lang === lang) {
             rec.circle.setStyle({
-              fillOpacity: 0.85,
+              fillOpacity: 0.82,
               weight: 2.5,
               color: '#1C1917'
             });
@@ -234,7 +235,7 @@ Promise.all([
             rec.circle.openTooltip();
           } else {
             rec.circle.setStyle({
-              fillOpacity: 0.25,
+              fillOpacity: 0.22,
               weight: 1,
               color: '#FAF8F5'
             });
@@ -249,7 +250,7 @@ Promise.all([
         allAreaLayers.forEach(l => l.setStyle(defaultAreaStyle(l.feature)));
         circleRecords.forEach(rec => {
           rec.circle.setStyle({
-            fillOpacity: 0.62,
+            fillOpacity: 0.56,
             weight: 1.5,
             color: '#FAF8F5'
           });
@@ -279,7 +280,7 @@ Promise.all([
         }
       }).addTo(map);
 
-      // ===== 2. ZOOM-SCALED CIRCLES WITH CENTERED LOCKED LABELS =====
+      // ===== 2. FIXED-FOOTPRINT GEOGRAPHIC CIRCLES WITH LOCKED CENTER LABELS =====
       const sortedPoints = [...pointFeatures].sort(
         (a, b) => parseSpeakerCount(b.properties) - parseSpeakerCount(a.properties)
       );
@@ -292,15 +293,17 @@ Promise.all([
         const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
         const speakers = parseSpeakerCount(props);
         const colors = getColors(props);
-        const isMajor = speakers >= 5000000 || Boolean(areaLayersByLanguage[lang]);
-const circle = L.circleMarker(latlng, {
-radius: getCircleRadius(speakers, map.getZoom()),
+const isMajor = speakers >= 10000000 || Boolean(areaLayersByLanguage[lang]);
+// L.circle keeps a fixed geographic meter footprint on the land as you zoom
+const circle = L.circle(latlng, {
+radius: getCircleMeters(speakers),
 fillColor: colors.solid,
-fillOpacity: 0.62,
+fillOpacity: 0.56,
 color: '#FAF8F5',
 weight: 1.5,
 opacity: 0.95
 }).addTo(map);
+// Native Leaflet tooltip locked to the circle's center coordinate
 circle.bindTooltip(shortName, {
 permanent: true,
 direction: 'center',
@@ -308,19 +311,18 @@ className: 'circle-center-label ' + (isMajor ? 'is-major' : 'is-minor')
 });
 circleRecords.push({
 lang: lang,
-speakers: speakers,
 circle: circle
 });
 circle.on('mouseover', () => {
 if (activeLanguage !== lang) {
-circle.setStyle({ weight: 2.5, fillOpacity: 0.85 });
+circle.setStyle({ weight: 2.5, fillOpacity: 0.8 });
 }
 });
 circle.on('mouseout', () => {
 if (activeLanguage !== lang) {
 circle.setStyle({
 weight: activeLanguage ? 1 : 1.5,
-fillOpacity: activeLanguage ? 0.25 : 0.62
+fillOpacity: activeLanguage ? 0.22 : 0.56
 });
 }
 });
@@ -330,15 +332,11 @@ selectLanguage(lang, props);
 });
 });
 function handleZoom() {
-const z = map.getZoom();
-if (z <= 3) {
+if (map.getZoom() <= 3) {
 mapContainer.classList.add('map-zoom-low');
 } else {
 mapContainer.classList.remove('map-zoom-low');
 }
-circleRecords.forEach(rec => {
-rec.circle.setRadius(getCircleRadius(rec.speakers, z));
-});
 }
 map.on('zoomend', handleZoom);
 handleZoom();

@@ -102,7 +102,7 @@ function buildDetailRows(props) {
       const label = line.slice(0, colonIdx).trim();
       const value = line.slice(colonIdx + 1).replace(/^:\s*/, '').trim();
       if (label && value && !/speakers/i.test(label)) {
-        const displayLabel = /ancestry/i.test(label) ? 'Ancestry Branch' : label;
+        const displayLabel = /ancestry/i.test(label) ? 'Ancestry' : label;
         rows.push({
           label: displayLabel,
           value: value,

@@ -40,10 +40,10 @@ function parseSpeakerCount(props) {
 }
 
 function formatSpeakerShort(num) {
-  if (num >= 1000000000) return (num / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B L1 speakers';
-  if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M L1 speakers';
-  if (num >= 1000) return Math.round(num / 1000) + 'k L1 speakers';
-  return num.toLocaleString() + ' L1 speakers';
+  if (num >= 1000000000) return (num / 1000000000).toFixed(1).replace(/\.0$/, '') + 'B speakers';
+  if (num >= 1000000) return (num / 1000000).toFixed(1).replace(/\.0$/, '') + 'M speakers';
+  if (num >= 1000) return Math.round(num / 1000) + 'k speakers';
+  return num.toLocaleString() + ' speakers';
 }
 
 function normalizeFamilyKey(rawFamily) {

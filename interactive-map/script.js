@@ -70,9 +70,9 @@ function buildFamilyColorMap(features) {
 
 // 6. Fixed geographic radius in meters — covers the exact same land at every zoom level
 function getCircleMeters(speakers) {
-  const minMeters = 65000;   // ~65 km for small/local languages
-  const maxMeters = 850000;  // ~850 km for global giants (English, Mandarin, Russian, Spanish)
-  const scaled = Math.pow(Math.max(1000, speakers), 0.35) * 680;
+  const minMeters = 45000;   // ~45 km for small/local languages (was 65 km)
+  const maxMeters = 580000;  // ~580 km for major languages (was 850 km)
+  const scaled = Math.pow(Math.max(1000, speakers), 0.35) * 480; // was 680
   return Math.max(minMeters, Math.min(maxMeters, Math.round(scaled)));
 }
 

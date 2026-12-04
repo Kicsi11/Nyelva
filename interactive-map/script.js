@@ -80,14 +80,11 @@ function getCircleMeters(props) {
   return Math.max(minMeters, Math.min(maxMeters, Math.round(scaled)));
 }
 
-const reservedProps = new Set([
-  'language', 'family', 'kind', 'description', 'color', 'radius', 'speakers'
-]);
-
-function formatPropLabel(key) {
-  return key
-    .replace(/[_-]+/g, ' ')
-    .replace(/\b\w/g, char => char.toUpperCase());
+// Extract native greeting without any English translation in parentheses
+function getNativeSamplePhrase(props) {
+  const raw = props.sample || props.sample_phrase || props.greeting || '';
+  if (!raw) return '';
+  return String(raw).replace(/\s*\(.*?\)\s*/g, '').trim();
 }
 
 function buildDetailRows(props) {
@@ -105,27 +102,29 @@ function buildDetailRows(props) {
       const label = line.slice(0, colonIdx).trim();
       const value = line.slice(colonIdx + 1).replace(/^:\s*/, '').trim();
       if (label && value && !/speakers/i.test(label)) {
-        rows.push({ label: label, value: value, isLong: value.length > 34 });
+        const displayLabel = /ancestry/i.test(label) ? 'Ancestry Branch' : label;
+        rows.push({
+          label: displayLabel,
+          value: value,
+          isVitality: /vitality|status/i.test(label),
+          isLong: value.length > 34
+        });
       }
-    } else {
-      rows.push({ label: 'Overview', value: line, isLong: line.length > 34 });
     }
   });
 
-  Object.keys(props).forEach(key => {
-    if (!reservedProps.has(key) && props[key] !== null && props[key] !== '') {
-      const val = String(props[key]).trim();
-      rows.push({
-        label: formatPropLabel(key),
-        value: val,
-        isLong: val.length > 34
-      });
-    }
-  });
-
-  if (rows.length === 0) {
-    rows.push({ label: 'Family', value: props.family || 'Unknown', isLong: false });
+  // Add explicit Vitality / Status field (defaults to "Living / Safe" if not set yet)
+  const hasVitalityRow = rows.some(r => r.isVitality);
+  if (!hasVitalityRow) {
+    const vitalityVal = props.vitality || props.status || 'Safe / Vigorous';
+    rows.push({
+      label: 'Vitality Status',
+      value: String(vitalityVal).trim(),
+      isVitality: true,
+      isLong: false
+    });
   }
+
   return rows;
 }
 
@@ -153,8 +152,6 @@ Promise.all([
     attribution: '&copy; OpenStreetMap contributors',
     maxZoom: 19
   }).addTo(map);
-
-  const mapContainer = document.getElementById('map');
 
   fetch('data/languages.geojson')
     .then(res => res.json())
@@ -229,15 +226,32 @@ Promise.all([
         document.getElementById('detailTitle').textContent = shortName;
         document.getElementById('detailNative').textContent = nativeName;
 
+        // Sample phrase ("Hi, how are you?" in native script only)
+        const sampleBox = document.getElementById('detailSampleBox');
+        const sampleText = document.getElementById('detailSampleText');
+        const phrase = getNativeSamplePhrase(props);
+        if (phrase) {
+          sampleBox.style.borderLeftColor = color;
+          sampleText.textContent = phrase;
+          sampleBox.classList.remove('hidden');
+        } else {
+          sampleBox.classList.add('hidden');
+        }
+
+        // Speaker count + rank bar
         document.getElementById('detailSpeakerHeadline').textContent = formatSpeakerShort(speakers);
         document.getElementById('detailRankBadge').textContent = rank
           ? 'Rank #' + rank + ' of ' + pointFeatures.length
           : '';
         const pct = Math.max(6, Math.round(Math.pow(speakers / maxSpeakers, 0.32) * 100));
         const meterFill = document.getElementById('detailMeterFill');
-        meterFill.style.width = pct + '%';
+        meterFill.style.width = '0%';
         meterFill.style.backgroundColor = color;
+        requestAnimationFrame(() => {
+          meterFill.style.width = pct + '%';
+        });
 
+        // Ancestry Branch, Script, Vitality Status
         const statsContainer = document.getElementById('detailStats');
         statsContainer.innerHTML = '';
         buildDetailRows(props).forEach(row => {
@@ -249,43 +263,41 @@ Promise.all([
           labelSpan.textContent = row.label;
 
           const valueSpan = document.createElement('span');
-          valueSpan.className = 'detail-value';
-          valueSpan.textContent = row.value;
-
-          div.appendChild(labelSpan);
-          div.appendChild(valueSpan);
-          statsContainer.appendChild(div);
-        });
-
-        activeLatLng = latlng || coordsByLanguage[fullName] || null;
-        const coordsEl = document.getElementById('detailCoords');
-        if (activeLatLng) {
-          const latStr = Math.abs(activeLatLng.lat).toFixed(2) + (activeLatLng.lat >= 0 ? '°N' : '°S');
-          const lngStr = Math.abs(activeLatLng.lng).toFixed(2) + (activeLatLng.lng >= 0 ? '°E' : '°W');
-          coordsEl.textContent = latStr + ', ' + lngStr;
-          detailZoomBtn.style.display = 'inline';
-        } else {
-          coordsEl.textContent = '';
-          detailZoomBtn.style.display = 'none';
-        }
-
-        detailCard.classList.remove('hidden');
-        detailCard.style.animation = 'none';
-        detailCard.offsetHeight;
-        detailCard.style.animation = '';
-      }
-
-      if (detailZoomBtn) {
-        detailZoomBtn.addEventListener('click', () => {
-          if (activeLatLng) {
-            map.flyTo(activeLatLng, Math.max(5, map.getZoom()), { duration: 0.7 });
+          if (row.isVitality) {
+            const pill = document.createElement('span');
+            pill.className = 'vitality-pill';
+            if (/endangered|critically|severely|moribund/i.test(row.value)) {
+              pill.classList.add('is-endangered');
+            } else if (/vulnerable|threatened|declining/i.test(row.value)) {
+              pill.classList.add('is-vulnerable');
+            }
+            pill.textContent = row.value;
+            valueSpan.appendChild(pill);
+          } else {
+            valueSpan.className = 'detail-value';
+            valueSpan.textContent = row.value;
           }
-        });
-      }
 
-      function selectLanguage(lang, props, latlng) {
-        activeLanguage = lang;
-
+div.appendChild(labelSpan);
+div.appendChild(valueSpan);
+statsContainer.appendChild(div);
+});
+activeLatLng = latlng || coordsByLanguage[fullName] || null;
+detailZoomBtn.style.display = activeLatLng ? 'inline-block' : 'none';
+detailCard.classList.remove('hidden');
+detailCard.style.animation = 'none';
+detailCard.offsetHeight;
+detailCard.style.animation = '';
+}
+if (detailZoomBtn) {
+detailZoomBtn.addEventListener('click', () => {
+if (activeLatLng) {
+map.flyTo(activeLatLng, Math.max(5, map.getZoom()), { duration: 0.7 });
+}
+});
+}
+function selectLanguage(lang, props, latlng) {
+activeLanguage = lang;
 allAreaLayers.forEach(l => l.setStyle({ fillOpacity: 0.12, weight: 0.8 }));
 (areaLayersByLanguage[lang] || []).forEach(l => {
 l.setStyle({
@@ -367,7 +379,6 @@ const coords = feature.geometry.coordinates;
 const latlng = L.latLng(coords[1], coords[0]);
 const props = feature.properties;
 const lang = props.language || '';
-const shortName = lang.replace(/\s*\(.*?\)\s*/g, '').trim();
 const radiusMeters = getCircleMeters(props);
 const color = getLanguageColor(props);
 const isMajor = radiusMeters >= 180000 || Boolean(areaLayersByLanguage[lang]);
@@ -405,49 +416,42 @@ L.DomEvent.stopPropagation(e);
 selectLanguage(lang, props, latlng);
 });
 });
-// Sync native SVG  directly inside Leaflet's SVG overlay so labels NEVER drift or jump
-      function syncSvgLabels() {
-        const svg = map.getPanes().overlayPane.querySelector('svg');
-        if (!svg) return;
-
-        const svgNS = ['http://', 'www.w3', '.org/2000/svg'].join('');
-
-        let textGroup = svg.querySelector('#nyelva-label-layer');
-        if (!textGroup) {
-          textGroup = document.createElementNS(svgNS, 'g');
-          textGroup.setAttribute('id', 'nyelva-label-layer');
-          svg.appendChild(textGroup);
-        } else {
-          svg.appendChild(textGroup);
-        }
-
-        const isLowZoom = map.getZoom() <= 3;
-
-        circleRecords.forEach(rec => {
-          if (!rec.svgText) {
-            const textEl = document.createElementNS(svgNS, 'text');
-            textEl.textContent = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
-            textEl.setAttribute('text-anchor', 'middle');
-            textEl.setAttribute('dominant-baseline', 'central');
-            textEl.setAttribute(
-              'class',
-              'svg-circle-label ' + (rec.isMajor ? 'is-major' : 'is-minor')
-            );
-            textGroup.appendChild(textEl);
-            rec.svgText = textEl;
-          }
-
-          const pt = map.latLngToLayerPoint(rec.latlng);
-          rec.svgText.setAttribute('x', pt.x);
-          rec.svgText.setAttribute('y', pt.y);
-
-          if (isLowZoom && !rec.isMajor && activeLanguage !== rec.lang) {
-            rec.svgText.style.display = 'none';
-          } else {
-            rec.svgText.style.display = '';
-          }
-        });
-      }
+function syncSvgLabels() {
+const svg = map.getPanes().overlayPane.querySelector('svg');
+if (!svg) return;
+const svgNS = ['http://', 'www.w3', '.org/2000/svg'].join('');
+let textGroup = svg.querySelector('#nyelva-label-layer');
+if (!textGroup) {
+textGroup = document.createElementNS(svgNS, 'g');
+textGroup.setAttribute('id', 'nyelva-label-layer');
+svg.appendChild(textGroup);
+} else {
+svg.appendChild(textGroup);
+}
+const isLowZoom = map.getZoom() <= 3;
+circleRecords.forEach(rec => {
+if (!rec.svgText) {
+const textEl = document.createElementNS(svgNS, 'text');
+textEl.textContent = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+textEl.setAttribute('text-anchor', 'middle');
+textEl.setAttribute('dominant-baseline', 'central');
+textEl.setAttribute(
+'class',
+'svg-circle-label ' + (rec.isMajor ? 'is-major' : 'is-minor')
+);
+textGroup.appendChild(textEl);
+rec.svgText = textEl;
+}
+const pt = map.latLngToLayerPoint(rec.latlng);
+rec.svgText.setAttribute('x', pt.x);
+rec.svgText.setAttribute('y', pt.y);
+if (isLowZoom && !rec.isMajor && activeLanguage !== rec.lang) {
+rec.svgText.style.display = 'none';
+} else {
+rec.svgText.style.display = '';
+}
+});
+}
 map.on('viewreset moveend zoomend', syncSvgLabels);
 syncSvgLabels();
 // ===== 3. CLICK MAP BACKGROUND TO RESET =====

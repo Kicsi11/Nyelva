@@ -33,16 +33,6 @@ html, body {
   filter: grayscale(88%) sepia(16%) brightness(103%) contrast(92%);
 }
 
-/* Prevent 1-frame bottom-right label glitch during zoom animation */
-.is-zooming .leaflet-tooltip-pane {
-  opacity: 0 !important;
-  transition: none !important;
-}
-
-.leaflet-tooltip-pane {
-  transition: opacity 0.12s ease;
-}
-
 /* Floating Editorial Top Bar */
 .nyelva-topbar {
   position: fixed;
@@ -58,6 +48,12 @@ html, body {
   border-radius: 10px;
   padding: 10px 16px;
   box-shadow: 0 4px 16px rgba(28, 25, 23, 0.06);
+  animation: fadeSlideDown 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes fadeSlideDown {
+  from { opacity: 0; transform: translateY(-8px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
 .nyelva-back {
@@ -69,11 +65,12 @@ html, body {
   font-weight: 500;
   padding-right: 14px;
   border-right: 1px solid var(--border);
-  transition: color 0.15s ease;
+  transition: color 0.15s ease, transform 0.15s ease;
 }
 
 .nyelva-back:hover {
   color: var(--accent);
+  transform: translateX(-2px);
 }
 
 .nyelva-title-group {
@@ -115,6 +112,7 @@ html, body {
   border-radius: 12px;
   padding: 18px 20px;
   box-shadow: 0 8px 24px rgba(28, 25, 23, 0.08);
+  animation: cardPopIn 0.35s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .atlas-note.hidden {
@@ -166,7 +164,7 @@ html, body {
   color: var(--muted);
 }
 
-/* ===== CENTERED TOOLTIP LOCKED ON EACH CIRCLE ===== */
+/* ===== NATIVE SVG CENTERED LABELS ===== */
 .svg-circle-label {
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-weight: 700;
@@ -189,13 +187,6 @@ html, body {
   font-size: 12.5px;
   opacity: 1;
 }
-.circle-center-label::before {
-  display: none !important;
-}
-
-.map-zoom-low .circle-center-label.is-minor {
-  display: none !important;
-}
 
 /* ===== RICH LANGUAGE DETAIL CARD (BOTTOM RIGHT) ===== */
 .lang-detail-card {
@@ -209,7 +200,7 @@ html, body {
   border-radius: 14px;
   box-shadow: 0 12px 32px rgba(28, 25, 23, 0.14);
   overflow: hidden;
-  animation: cardPopIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  animation: cardPopIn 0.24s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .lang-detail-card.hidden {
@@ -219,7 +210,7 @@ html, body {
 @keyframes cardPopIn {
   from {
     opacity: 0;
-    transform: translateY(10px) scale(0.96);
+    transform: translateY(10px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -280,7 +271,7 @@ html, body {
 }
 
 .detail-native {
-  font-size: 0.92rem;
+  font-size: 0.95rem;
   color: var(--muted);
   margin: 0 0 12px;
   font-style: italic;
@@ -288,6 +279,38 @@ html, body {
 
 .detail-native:empty {
   display: none;
+}
+
+/* Sample Greeting Callout */
+.detail-sample-box {
+  background: var(--bg);
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  padding: 9px 12px;
+  margin-bottom: 12px;
+}
+
+.detail-sample-box.hidden {
+  display: none;
+}
+
+.detail-sample-label {
+  display: block;
+  font-size: 0.68rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--muted);
+  margin-bottom: 3px;
+}
+
+.detail-sample-text {
+  margin: 0;
+  font-family: 'Newsreader', Georgia, serif;
+  font-size: 1.08rem;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.35;
 }
 
 /* Speaker Meter Bar */
@@ -326,7 +349,7 @@ html, body {
   width: 0%;
   background: var(--accent);
   border-radius: 99px;
-  transition: width 0.3s ease;
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .detail-stats {
@@ -368,35 +391,54 @@ html, body {
   line-height: 1.45;
 }
 
-/* Card Footer Actions */
+/* Vitality Badge Pill */
+.vitality-pill {
+  display: inline-block;
+  font-size: 0.76rem;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 99px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.vitality-pill.is-endangered {
+  background: #FDF2F2;
+  color: #9B2C2C;
+}
+
+.vitality-pill.is-vulnerable {
+  background: #FEF6EE;
+  color: #9C4221;
+}
+
+/* Card Footer Action */
 .detail-actions {
   margin-top: 14px;
   padding-top: 10px;
   border-top: 1px dashed var(--border);
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   align-items: center;
 }
 
-.detail-coords {
-  font-size: 0.76rem;
-  color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
-
 .detail-zoom-btn {
-  background: none;
-  border: none;
-  padding: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  padding: 6px 12px;
   font-family: 'Plus Jakarta Sans', sans-serif;
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--accent);
   cursor: pointer;
+  transition: background-color 0.15s ease, border-color 0.15s ease, transform 0.15s ease;
 }
 
 .detail-zoom-btn:hover {
-  text-decoration: underline;
+  background: var(--accent-soft);
+  border-color: var(--accent);
+  transform: translateX(2px);
 }
 
 /* Leaflet Controls */

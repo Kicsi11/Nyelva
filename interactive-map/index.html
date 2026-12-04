@@ -22,7 +22,7 @@
       <button class="atlas-note-close" id="closeAtlasNote" type="button" aria-label="Close note">&times;</button>
     </div>
     <h2>World Language Map</h2>
-    <p>Click any circle or region to inspect its ancestry, speaker count, writing script, and geographic coordinates.</p>
+    <p>Click any circle or region to inspect its ancestry, speaker ranking, writing script, and vitality status.</p>
   </aside>
 
   <!-- Rich Language Detail Card -->
@@ -33,10 +33,17 @@
         <span class="detail-family" id="detailFamily">Family</span>
         <button class="detail-close" id="closeDetailCard" type="button" aria-label="Close language details">&times;</button>
       </div>
+
       <h2 class="detail-title" id="detailTitle">Language</h2>
       <p class="detail-native" id="detailNative"></p>
 
-      <!-- Visual speaker scale bar -->
+      <!-- Sample Phrase Callout (Native script only, no translation) -->
+      <div class="detail-sample-box hidden" id="detailSampleBox">
+        <span class="detail-sample-label">Greeting</span>
+        <p class="detail-sample-text" id="detailSampleText"></p>
+      </div>
+
+      <!-- Speaker Meter & Dataset Rank -->
       <div class="detail-meter-wrap" id="detailMeterWrap">
         <div class="detail-meter-labels">
           <span id="detailSpeakerHeadline">L1 Speakers</span>
@@ -47,10 +54,11 @@
         </div>
       </div>
 
+      <!-- Ancestry, Script & Vitality Rows -->
       <div class="detail-stats" id="detailStats"></div>
 
+      <!-- Center on Map Action -->
       <div class="detail-actions">
-        <span class="detail-coords" id="detailCoords"></span>
         <button class="detail-zoom-btn" id="detailZoomBtn" type="button">Center on map &rarr;</button>
       </div>
     </div>

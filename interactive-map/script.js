@@ -462,7 +462,7 @@ selectLanguage(lang, props, latlng);
           const approxTextWidth = shortName.length * 6.5;
 
           // Show label if clicked, OR if the circle is wide enough on screen to hold its name
-          if (activeLanguage === rec.lang || pixelDiameter >= approxTextWidth * 0.9) {
+          if (activeLanguage === rec.lang || pixelDiameter >= approxTextWidth * 0.72) {
             rec.svgText.style.display = '';
           } else {
             rec.svgText.style.display = 'none';

@@ -740,14 +740,14 @@
     "family": "Germanic language",
     "kind": "point",
     "color": "#355C7D",
-    "radius": 120,
+    "radius": 150,
     "vitality": "Safe",
     "sample": "Hello, how are you?",
     "description": "Ancestry: West Germanic<br>Speakers: ~1.5B<br>Script: Latin"
   },
   "geometry": {
     "type": "Point",
-    "coordinates": [-0.725854, 51.867838]
+    "coordinates": [-0.834972, 52.316236]
   }
 },
     {

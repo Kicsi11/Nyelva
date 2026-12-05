@@ -74,11 +74,15 @@ function getCircleMeters(props) {
   }
 
   const speakers = parseSpeakerCount(props);
-  const minMeters = 45000;
-  const maxMeters = 580000;
-  const scaled = Math.pow(Math.max(1000, speakers), 0.35) * 480;
-  return Math.max(minMeters, Math.min(maxMeters, Math.round(scaled)));
+  const minMeters = 55000;   // ~55 km for small languages
+  const maxMeters = 210000;  // ~210 km for global giants (English, Mandarin, Spanish)
+
+  // Log10 compresses huge speaker gaps so circles stay clean and don't swallow neighbors
+  const logVal = Math.log10(Math.max(1000, speakers)); // ~3 (1k) to ~9 (1B)
+  const normalized = Math.max(0, Math.min(1, (logVal - 3) / 6));
+  return Math.round(minMeters + normalized * (maxMeters - minMeters));
 }
+
 
 // Extract native greeting without any English translation in parentheses
 function getNativeSamplePhrase(props) {

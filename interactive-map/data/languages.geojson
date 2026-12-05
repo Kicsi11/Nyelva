@@ -734,18 +734,22 @@
       }
     },
 {
-      "type": "Feature",
-      "properties": {
-        "language": "English",
-        "family": "Germanic",
-        "kind": "point",
-        "description": "Ancestry: Anglo-Frisian, Germanic language<br>L1 Speakers: ~375 Million<br>Script: Latin"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [-0.8, 52.0]
-      }
-    },
+  "type": "Feature",
+  "properties": {
+    "language": "English",
+    "family": "Germanic language",
+    "kind": "point",
+    "color": "#355C7D",
+    "radius": 120,
+    "vitality": "Safe",
+    "sample": "Hello, how are you?",
+    "description": "Ancestry: West Germanic<br>Speakers: ~1.5B<br>Script: Latin"
+  },
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-2.472694, 42.947778]
+  }
+},
     {
       "type": "Feature",
       "properties": {

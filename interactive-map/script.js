@@ -419,42 +419,56 @@ L.DomEvent.stopPropagation(e);
 selectLanguage(lang, props, latlng);
 });
 });
-function syncSvgLabels() {
-const svg = map.getPanes().overlayPane.querySelector('svg');
-if (!svg) return;
-const svgNS = ['http://', 'www.w3', '.org/2000/svg'].join('');
-let textGroup = svg.querySelector('#nyelva-label-layer');
-if (!textGroup) {
-textGroup = document.createElementNS(svgNS, 'g');
-textGroup.setAttribute('id', 'nyelva-label-layer');
-svg.appendChild(textGroup);
-} else {
-svg.appendChild(textGroup);
-}
-const isLowZoom = map.getZoom() <= 3;
-circleRecords.forEach(rec => {
-if (!rec.svgText) {
-const textEl = document.createElementNS(svgNS, 'text');
-textEl.textContent = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
-textEl.setAttribute('text-anchor', 'middle');
-textEl.setAttribute('dominant-baseline', 'central');
-textEl.setAttribute(
-'class',
-'svg-circle-label ' + (rec.isMajor ? 'is-major' : 'is-minor')
-);
-textGroup.appendChild(textEl);
-rec.svgText = textEl;
-}
-const pt = map.latLngToLayerPoint(rec.latlng);
-rec.svgText.setAttribute('x', pt.x);
-rec.svgText.setAttribute('y', pt.y);
-if (isLowZoom && !rec.isMajor && activeLanguage !== rec.lang) {
-rec.svgText.style.display = 'none';
-} else {
-rec.svgText.style.display = '';
-}
-});
-}
+      function syncSvgLabels() {
+        const svg = map.getPanes().overlayPane.querySelector('svg');
+        if (!svg) return;
+
+        const svgNS = ['http://', 'www.w3', '.org/2000/svg'].join('');
+
+        let textGroup = svg.querySelector('#nyelva-label-layer');
+        if (!textGroup) {
+          textGroup = document.createElementNS(svgNS, 'g');
+          textGroup.setAttribute('id', 'nyelva-label-layer');
+          svg.appendChild(textGroup);
+        } else {
+          svg.appendChild(textGroup);
+        }
+
+        const zoom = map.getZoom();
+
+        circleRecords.forEach(rec => {
+          const shortName = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+
+          if (!rec.svgText) {
+            const textEl = document.createElementNS(svgNS, 'text');
+            textEl.textContent = shortName;
+            textEl.setAttribute('text-anchor', 'middle');
+            textEl.setAttribute('dominant-baseline', 'central');
+            textEl.setAttribute('class', 'svg-circle-label');
+            textGroup.appendChild(textEl);
+            rec.svgText = textEl;
+          }
+
+          const pt = map.latLngToLayerPoint(rec.latlng);
+          rec.svgText.setAttribute('x', pt.x);
+          rec.svgText.setAttribute('y', pt.y);
+
+          // Measure how wide this circle actually is on screen right now (in pixels)
+          const radiusMeters = rec.circle.getRadius();
+          const metersPerPixel =
+            (40075016.686 * Math.abs(Math.cos((rec.latlng.lat * Math.PI) / 180))) /
+            Math.pow(2, zoom + 8);
+          const pixelDiameter = (radiusMeters * 2) / metersPerPixel;
+          const approxTextWidth = shortName.length * 6.5;
+
+          // Show label if clicked, OR if the circle is wide enough on screen to hold its name
+          if (activeLanguage === rec.lang || pixelDiameter >= approxTextWidth * 0.9) {
+            rec.svgText.style.display = '';
+          } else {
+            rec.svgText.style.display = 'none';
+          }
+        });
+      }
 map.on('viewreset moveend zoomend', syncSvgLabels);
 syncSvgLabels();
 // ===== 3. CLICK MAP BACKGROUND TO RESET =====

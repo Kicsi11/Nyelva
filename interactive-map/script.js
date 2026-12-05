@@ -74,12 +74,11 @@ function getCircleMeters(props) {
   }
 
   const speakers = parseSpeakerCount(props);
-  const minMeters = 55000;   // ~55 km for small languages
-  const maxMeters = 210000;  // ~210 km for global giants (English, Mandarin, Spanish)
+  const minMeters = 12000;   // ~12 km for small/island languages (Jèrriais, PNG, etc.)
+  const maxMeters = 135000;  // ~135 km for global giants (English, Hindi, Mandarin)
 
-  // Log10 compresses huge speaker gaps so circles stay clean and don't swallow neighbors
-  const logVal = Math.log10(Math.max(1000, speakers)); // ~3 (1k) to ~9 (1B)
-  const normalized = Math.max(0, Math.min(1, (logVal - 3) / 6));
+  const logVal = Math.log10(Math.max(500, speakers)); // ~2.7 (500) to ~9 (1B)
+  const normalized = Math.max(0, Math.min(1, (logVal - 2.7) / 6.3));
   return Math.round(minMeters + normalized * (maxMeters - minMeters));
 }
 

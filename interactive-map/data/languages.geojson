@@ -740,7 +740,6 @@
     "family": "Germanic language",
     "kind": "point",
     "color": "#355C7D",
-    "radius": 150,
     "vitality": "Safe",
     "sample": "Hello, how are you?",
     "description": "Ancestry: West Germanic<br>Speakers: ~1.5B<br>Script: Latin"

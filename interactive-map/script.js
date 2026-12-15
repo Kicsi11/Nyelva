@@ -8,18 +8,6 @@ const detailCard = document.getElementById('langDetailCard');
 const closeDetailBtn = document.getElementById('closeDetailCard');
 const detailZoomBtn = document.getElementById('detailZoomBtn');
 
-function loadTag(tag, props) {
-  return new Promise((resolve, reject) => {
-    const el = document.createElement(tag);
-    Object.assign(el, props);
-    el.onload = resolve;
-    el.onerror = reject;
-    document.head.appendChild(el);
-  });
-}
-
-const cdnHost = ['https://', 'unpkg', '.com'].join('');
-const fontHost = ['https://', 'fonts.googleapis', '.com'].join('');
 const osmHost = ['https://tile.openstreetmap', '.org'].join('');
 
 function parseSpeakerCount(props) {
@@ -131,19 +119,6 @@ function buildDetailRows(props) {
   return rows;
 }
 
-Promise.all([
-  loadTag('link', {
-    rel: 'stylesheet',
-    href: cdnHost + '/leaflet@1.9.4/dist/leaflet.css'
-  }),
-  loadTag('link', {
-    rel: 'stylesheet',
-    href: fontHost + '/css2?family=Newsreader:ital,wght@0,500;0,600;1,400&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap'
-  }),
-  loadTag('script', {
-    src: cdnHost + '/leaflet@1.9.4/dist/leaflet.js'
-  })
-]).then(() => {
   const bounds = [[-90, -180], [90, 180]];
   const map = L.map('map', {
     maxBounds: bounds,
@@ -203,7 +178,7 @@ Promise.all([
       });
 
       const defaultAreaStyle = feature => ({
-        color: '#FAF8F5',
+        color: '#E4ECE8',
         weight: 1,
         fillColor: getLanguageColor(feature.properties),
         fillOpacity: 0.34
@@ -222,7 +197,7 @@ Promise.all([
         document.getElementById('detailAccentBar').style.backgroundColor = color;
         const familyEl = document.getElementById('detailFamily');
         familyEl.textContent = family;
-        familyEl.style.backgroundColor = '#FAF8F5';
+        familyEl.style.backgroundColor = '#E4ECE8';
         familyEl.style.color = color;
         familyEl.style.border = '1px solid ' + color;
 
@@ -306,7 +281,7 @@ allAreaLayers.forEach(l => l.setStyle({ fillOpacity: 0.12, weight: 0.8 }));
 l.setStyle({
 fillColor: getLanguageColor(l.feature.properties),
 fillOpacity: 0.72,
-color: '#1C1917',
+color: '#10283D',
 weight: 2
 });
 l.bringToFront();
@@ -316,7 +291,7 @@ if (rec.lang === lang) {
 rec.circle.setStyle({
 fillOpacity: 0.82,
 weight: 2.5,
-color: '#1C1917'
+color: '#10283D'
 });
 rec.circle.bringToFront();
 if (rec.svgText && rec.svgText.parentNode) {
@@ -328,7 +303,7 @@ rec.svgText.classList.remove('is-dimmed');
 rec.circle.setStyle({
 fillOpacity: 0.22,
 weight: 1,
-color: '#FAF8F5'
+color: '#E4ECE8'
 });
 if (rec.svgText) {
 rec.svgText.classList.remove('is-active');
@@ -346,7 +321,7 @@ circleRecords.forEach(rec => {
 rec.circle.setStyle({
 fillOpacity: 0.56,
 weight: 1.5,
-color: '#FAF8F5'
+color: '#E4ECE8'
 });
 if (rec.svgText) {
 rec.svgText.classList.remove('is-active', 'is-dimmed');
@@ -389,7 +364,7 @@ const circle = L.circle(latlng, {
 radius: radiusMeters,
 fillColor: color,
 fillOpacity: 0.56,
-color: '#FAF8F5',
+color: '#E4ECE8',
 weight: 1.5,
 opacity: 0.95
 }).addTo(map);
@@ -475,4 +450,3 @@ syncSvgLabels();
 map.on('click', resetSelection);
 })
 .catch(err => console.error('GeoJSON load error:', err));
-}).catch(err => console.error('Leaflet load error:', err));

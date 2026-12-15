@@ -172,6 +172,10 @@ html, body {
   cursor: pointer;
 }
 .detail-zoom-btn:hover { background: var(--accent); }
+.detail-actions { gap: 8px; }
+a.detail-zoom-btn { display: inline-block; text-decoration: none; }
+.detail-zoom-btn.alt { background: var(--accent-soft); color: var(--ink); }
+.detail-zoom-btn.alt:hover { background: var(--saffron); }
 
 /* Leaflet controls */
 .leaflet-top.leaflet-left { top: 60px; left: 6px; }

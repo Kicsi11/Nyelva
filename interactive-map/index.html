@@ -1,75 +1,247 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Nyelva — World Language Map</title>
-  <link rel="stylesheet" href="style.css">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Nyelva: maps and trees of the world's languages</title>
+<meta name="description" content="An interactive world language map, a language family tree, and a language guessing game.">
+
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PKXHR9HMTR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-PKXHR9HMTR');
+</script>
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+
+<style>
+:root {
+  --page: #E4ECE8;
+  --navy: #10283D;
+  --teal: #2A7F78;
+  --saffron: #F0B440;
+  --muted: #44596A;
+  --display: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
+  --text: 'Source Serif 4', Georgia, serif;
+}
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--navy);
+  font-family: var(--text);
+  font-size: 1.1rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--saffron); outline-offset: 3px; }
+.wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+
+header { padding: 26px 0 0; }
+.brand {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 1.5rem;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+/* Hero: the word "language" in twelve languages */
+.hero {
+  display: grid;
+  grid-template-columns: 1fr 1.1fr;
+  gap: 48px;
+  align-items: center;
+  padding: 56px 0 64px;
+}
+h1 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: clamp(2.4rem, 5.2vw, 4rem);
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+  margin: 0 0 20px;
+}
+.lede { color: var(--muted); max-width: 30em; margin: 0; }
+
+.specimen {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 26px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-family: var(--display);
+  line-height: 1.15;
+}
+.specimen li:nth-child(3n+1) { color: var(--teal); }
+.specimen li:nth-child(5n) { color: var(--muted); }
+.s1 { font-size: 3.4rem; font-weight: 700; }
+.s2 { font-size: 2.4rem; }
+.s3 { font-size: 1.7rem; }
+
+/* Panels */
+.panel {
+  display: block;
+  text-decoration: none;
+  border-radius: 6px;
+  padding: 40px;
+}
+.panel h2 {
+  font-family: var(--display);
+  font-weight: 700;
+  font-size: 2rem;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
+  margin: 0 0 10px;
+}
+.panel p { margin: 0 0 22px; max-width: 32em; }
+.status { font-family: var(--display); font-size: 0.9rem; font-weight: 500; }
+
+.map-panel {
+  background: var(--navy);
+  color: #F2F6F4;
+  display: grid;
+  grid-template-columns: 1.1fr 1fr;
+  gap: 48px;
+  align-items: center;
+  margin-bottom: 20px;
+}
+.map-panel h2 { font-size: 2.6rem; }
+.go {
+  display: inline-block;
+  background: var(--saffron);
+  color: var(--navy);
+  font-family: var(--display);
+  font-weight: 700;
+  padding: 11px 20px;
+  border-radius: 4px;
+}
+.map-panel:hover .go { background: #FFD27A; }
+
+.bars h3 {
+  font-family: var(--display);
+  font-size: 0.95rem;
+  font-weight: 500;
+  margin: 0 0 14px;
+  color: #B8C9D4;
+}
+.bar { margin-bottom: 14px; font-family: var(--display); font-size: 0.95rem; }
+.bar div { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.bar i { display: block; height: 8px; background: var(--saffron); border-radius: 2px; }
+
+.pair { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 72px; }
+.tree-panel { background: var(--teal); color: #fff; }
+.game-panel { background: var(--saffron); }
+.panel:not(.map-panel):hover { filter: brightness(1.06); }
+.panel .status { opacity: 0.85; }
+
+footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.95rem; }
+.foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+.foot nav { display: flex; gap: 22px; }
+.foot a { text-decoration: none; }
+.foot a:hover { text-decoration: underline; }
+
+/* Motion: one staged entrance, bars that fill, panels that lift */
+@keyframes rise { from { opacity: 0; transform: translateY(22px) rotate(-2deg); } to { opacity: 1; transform: none; } }
+@keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+@keyframes drift { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+.specimen li { animation: rise .8s cubic-bezier(.2,.8,.2,1) both, drift 3.5s ease-in-out 1.6s infinite alternate; }
+.specimen li:nth-child(even) { animation-duration: .8s, 4.4s; }
+.bar i { transform-origin: left; animation: fill 1.1s cubic-bezier(.2,.8,.2,1) .5s both; }
+.panel { transition: transform .3s cubic-bezier(.2,.8,.2,1), filter .2s; }
+.panel.reveal.in:hover { transform: translateY(-5px); }
+.go { transition: transform .25s, background .2s; }
+.map-panel:hover .go { transform: translateX(6px); }
+.reveal { opacity: 0; transform: translateY(28px); transition: opacity .7s ease, transform .7s cubic-bezier(.2,.8,.2,1); }
+.reveal.in { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .reveal { opacity: 1; transform: none; } }
+
+@media (max-width: 800px) {
+  .hero, .map-panel, .pair { grid-template-columns: 1fr; }
+  .hero { gap: 36px; padding: 36px 0 44px; }
+  .panel { padding: 28px; }
+  .s1 { font-size: 2.6rem; }
+}
+</style>
 </head>
 <body>
+<div class="wrap">
+  <header><a class="brand" href="./index.html">Nyelva</a></header>
 
-  <nav class="nyelva-topbar" aria-label="Map navigation">
-    <a class="nyelva-back" href="../index.html">&larr; Home</a>
-    <div class="nyelva-title-group">
-      <a class="nyelva-brand" href="../index.html">Nyelva</a>
-      <span class="nyelva-page-tag">World Atlas</span>
+  <main>
+    <section class="hero">
+      <div>
+        <h1>How the world's languages connect</h1>
+        <p class="lede">Explore where languages are spoken, how they are related, and how well you can tell them apart.</p>
+      </div>
+      <ul class="specimen" aria-label="The word language written in twelve languages">
+        <li class="s1" lang="hu" title="Hungarian">nyelv</li>
+        <li class="s2" lang="ar" dir="rtl" title="Arabic">لغة</li>
+        <li class="s3" lang="hi" title="Hindi">भाषा</li>
+        <li class="s1" lang="zh" title="Chinese">语言</li>
+        <li class="s3" lang="ru" title="Russian">язык</li>
+        <li class="s2" lang="el" title="Greek">γλώσσα</li>
+        <li class="s3" lang="sw" title="Swahili">lugha</li>
+        <li class="s2" lang="ko" title="Korean">언어</li>
+        <li class="s3" lang="he" dir="rtl" title="Hebrew">שפה</li>
+        <li class="s2" lang="ja" title="Japanese">言語</li>
+        <li class="s3" lang="ta" title="Tamil">மொழி</li>
+        <li class="s2" lang="ka" title="Georgian">ენა</li>
+      </ul>
+    </section>
+
+    <a class="panel map-panel" href="./interactive-map/index.html">
+      <div>
+        <h2>World map</h2>
+        <p>Click a circle or region to see a language's family, script, number of speakers, and how endangered it is.</p>
+        <span class="go">Open the map</span>
+      </div>
+      <div class="bars" aria-hidden="true">
+        <h3>Languages in the largest families</h3>
+        <div class="bar"><div><span>Niger-Congo</span><span>1,540</span></div><i style="width:100%"></i></div>
+        <div class="bar"><div><span>Austronesian</span><span>1,257</span></div><i style="width:82%"></i></div>
+        <div class="bar"><div><span>Sino-Tibetan</span><span>455</span></div><i style="width:30%"></i></div>
+        <div class="bar"><div><span>Indo-European</span><span>445</span></div><i style="width:29%"></i></div>
+      </div>
+    </a>
+
+    <div class="pair">
+      <a class="panel tree-panel" href="./language-tree/index.html">
+        <h2>Language forest</h2>
+        <p>Walk through groves of language families. Every tree is a group, every branch a subgroup, every leaf a language.</p>
+        <span class="go">Enter the forest</span>
+      </a>
+      <a class="panel game-panel" href="./language-game/index.html">
+        <h2>Language game</h2>
+        <p>Name a language from its script, its sound, or where it is spoken, and beat your best score.</p>
+        <span class="status">In construction</span>
+      </a>
     </div>
-  </nav>
+  </main>
 
-  <aside class="atlas-note" id="atlasNote" aria-label="About this map">
-    <div class="atlas-note-header">
-      <span class="atlas-note-eyebrow" id="langCountBadge">Loading Atlas...</span>
-      <button class="atlas-note-close" id="closeAtlasNote" type="button" aria-label="Close note">&times;</button>
+  <footer>
+    <div class="foot">
+      <span>&copy; 2026 Nyelva</span>
+      <nav aria-label="Footer">
+        <a href="./extra/about.html">About</a>
+        <a href="./extra/privacy-policy.html">Privacy</a>
+        <a href="./extra/terms.html">Terms</a>
+        <a href="./extra/contact.html">Contact</a>
+      </nav>
     </div>
-    <h2>World Language Map</h2>
-    <p>Click any circle or region to inspect its ancestry, speaker ranking, writing script, and vitality status.</p>
-  </aside>
-
-  <!-- Rich Language Detail Card -->
-  <section class="lang-detail-card hidden" id="langDetailCard" aria-live="polite">
-    <div class="detail-accent-bar" id="detailAccentBar"></div>
-    <div class="detail-body">
-      <div class="detail-header">
-        <span class="detail-family" id="detailFamily">Family</span>
-        <button class="detail-close" id="closeDetailCard" type="button" aria-label="Close language details">&times;</button>
-      </div>
-
-      <h2 class="detail-title" id="detailTitle">Language</h2>
-      <p class="detail-native" id="detailNative"></p>
-
-      <!-- Sample Phrase Callout (Native script only, no translation) -->
-      <div class="detail-sample-box hidden" id="detailSampleBox">
-        <span class="detail-sample-label">Greeting</span>
-        <p class="detail-sample-text" id="detailSampleText"></p>
-      </div>
-
-      <!-- Speaker Meter & Dataset Rank -->
-      <div class="detail-meter-wrap" id="detailMeterWrap">
-        <div class="detail-meter-labels">
-          <span id="detailSpeakerHeadline">Speakers</span>
-          <span id="detailRankBadge"></span>
-        </div>
-        <div class="detail-meter-track">
-          <div class="detail-meter-fill" id="detailMeterFill"></div>
-        </div>
-      </div>
-
-      <!-- Ancestry, Script & Vitality Rows -->
-      <div class="detail-stats" id="detailStats"></div>
-
-      <!-- Center on Map Action -->
-      <div class="detail-actions">
-        <button class="detail-zoom-btn" id="detailZoomBtn" type="button">Center on map &rarr;</button>
-      </div>
-    </div>
-  </section>
-
-  <div id="map"></div>
-
-  <script src="script.js"></script>
+  </footer>
+</div>
+<script>
+document.querySelectorAll('.specimen li').forEach((li,i)=>li.style.animationDelay=(i*.07)+'s,'+(1.6+i*.2)+'s');
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
+document.querySelectorAll('.panel').forEach((p,i)=>{p.classList.add('reveal');p.style.transitionDelay=(i%2*.12)+'s';io.observe(p)});
+</script>
 </body>
 </html>

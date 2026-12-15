@@ -37,6 +37,7 @@ text.g{cursor:pointer;pointer-events:auto;font-family:var(--display);font-weight
 text.g:hover{fill:var(--teal)}
 .note,.card{position:fixed;z-index:9;background:var(--surface);border:1px solid var(--border);border-radius:6px;box-shadow:0 8px 24px rgba(16,40,61,.16)}
 .note{left:16px;bottom:20px;max-width:290px;padding:14px 16px;font-size:.92rem;line-height:1.5;color:var(--muted)}
+.x{position:absolute;top:4px;right:8px;background:none;color:var(--muted);font-size:1.5rem;padding:0 4px}.x:hover{background:none;color:var(--ink)}
 .note h1{font:700 1.25rem var(--display);letter-spacing:-.02em;color:var(--ink);margin:0 0 6px}
 .note p{margin:0 0 8px}
 button,.btn{font:700 .9rem var(--display);border:0;border-radius:4px;padding:8px 14px;background:var(--ink);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
@@ -65,8 +66,8 @@ dl div{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}dt{
 <aside class="note" id="note">
 <h1>The language forest</h1>
 <p>Each grove is a family, each tree a group, each branch a subgroup, each leaf a language. Bigger leaves have more speakers, and bigger groves have more speakers overall.</p>
-<p>Drag to explore and scroll to zoom.</p>
-<button id="reset" type="button">Whole forest</button>
+<p>Drag to explore, scroll to zoom, and double-click empty space to see the whole forest.</p>
+<button class="x" id="nclose" type="button" aria-label="Close">&times;</button>
 </aside>
 
 <section class="card hidden" id="card" aria-live="polite">
@@ -99,55 +100,81 @@ const apply=()=>{world.setAttribute('transform',`translate(${T.x},${T.y}) scale(
 function labels(){const k=T.k;labs.forEach(l=>{let show,fs=11/k,y=l.y;
  if(l.t==='g'){fs=Math.max(26,17/k);show=true}
  else if(l.t==='t'){fs=Math.min(30,14/k);show=k*l.s>.9}
- else if(l.t==='b'){show=k*l.s>1.8}
+ else if(l.t==='bl'){l.e.style.display=k*l.s>1.3?'':'none';return}
  else{show=l.r*l.s*k>=10||k*l.s>=3;y=l.y+l.r*l.s+12/k}
  l.e.style.display=show?'':'none';if(show){l.e.setAttribute('font-size',fs);l.e.setAttribute('y',y)}})}
 function fly(x,y,k,dx=0){const vw=innerWidth,vh=innerHeight,a={...T},b={k,x:vw/2+dx-x*k,y:vh/2-y*k},t0=performance.now();
  (function f(n){const u=Math.min(1,(n-t0)/800),e=1-Math.pow(1-u,3);T={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,k:a.k+(b.k-a.k)*e};apply();if(u<1)requestAnimationFrame(f)})(t0)}
-function fit(){const vw=innerWidth,vh=innerHeight,k=Math.min(vw*.94/view.w,(vh-120)/view.h);T={k,x:(vw-view.w*k)/2,y:vh-70-0*k};apply()}
+function fit(){const vw=innerWidth,vh=innerHeight,k=Math.min(vw*.94/view.w,(vh-130)/view.h);T={k,x:(vw-view.w*k)/2-view.x*k,y:52+(vh-52-view.h*k)/2-view.y*k};apply()}
 
 fetch('../interactive-map/data/languages.geojson').then(r=>r.json()).then(data=>{
  const cm=colorMap(data.features),fams=new Map();
  data.features.filter(f=>f.properties.kind==='point').forEach(f=>{const p=f.properties,key=famKey(p.family);
   if(!fams.has(key))fams.set(key,{name:(p.family||'Other').replace(/\s*languages?$/i,''),color:cm[key],groups:new Map(),total:0});
-  const F=fams.get(key),path=ancestry(p,key),g=path[0]||'Other',s=path[1]||g,sp=speakers(p);
+  const F=fams.get(key),path=ancestry(p,key),g=/isolate/.test(key)?p.language.replace(/\s*\(.*?\)\s*/g,''):(path[0]||'Other'),s=path[1]||g,sp=speakers(p);
   if(!F.groups.has(g))F.groups.set(g,new Map());const G=F.groups.get(g);if(!G.has(s))G.set(s,[]);
   G.get(s).push({name:p.language,p,sp,color:p.color||cm[key],path,fam:F});F.total+=sp});
- let cx=0,maxH=0,ti=0;const art=$('art'),lab=$('lab');
- [...fams.values()].sort((a,b)=>b.total-a.total).forEach(F=>{
-  const s=Math.max(.5,Math.min(1.4,.5+.17*Math.log10(F.total/1e5))),R0=rng(F.name),trees=[];
-  F.groups.forEach((G,gn)=>{const R=rng(gn+F.name);let acc=0;
-   const bs=[...G].map(([bn,ls])=>{ls.sort((a,b)=>b.sp-a.sp);const avg=ls.reduce((t,l)=>t+rad(l.sp),0)/ls.length;let cr=0;
-    const pts=ls.map((l,i)=>{const r=rad(l.sp),d=i?Math.sqrt(i)*(avg*1.5+3):0,an=i*2.4;cr=Math.max(cr,d+r);return{l,r,x:Math.cos(an)*d,y:Math.sin(an)*d}});return{bn,pts,cr}}).sort((a,b)=>b.cr-a.cr);
-   bs.forEach((b,k)=>{b.side=k%2?1:-1;b.y=-(46+acc+b.cr*.7);acc+=b.cr*1.25;b.len=34+b.cr+R()*14;b.tx=b.side*b.len;b.ty=b.y-24-R()*14});
-   const L=Math.max(24,...bs.map(b=>b.side<0?b.len+b.cr:0)),Rt=Math.max(24,...bs.map(b=>b.side>0?b.len+b.cr:0));
-   trees.push({gn,bs,H:46+acc+44,L,w:L+Rt+30,R,tw:0})});
-  let tx=0;trees.forEach(t=>{t.x=tx+t.L;tx+=t.w});const gw=tx,gx=cx,top=Math.max(...trees.map(t=>t.H))*s;maxH=Math.max(maxH,top);
-  const grove=el('g',{transform:`translate(${gx},0) scale(${s})`},art);
-  el('path',{d:`M-24,0 ${wob(-24,0,gw+24,0,R0,10)} L${gw+24},70 L-24,70Z`,fill:F.color,'fill-opacity':.13},grove);
-  el('path',{d:wob(-24,2,gw+24,2,R0,10),stroke:INK,'stroke-width':2,fill:'none','stroke-linecap':'round'},grove);
-  const gl=el('text',{x:gx+gw*s/2,y:46,'text-anchor':'middle',class:'g'},lab);gl.textContent=F.name;gl.style.fill=F.color;
-  gl.addEventListener('click',()=>{if(!moved)fly(gx+gw*s/2,-top/2,Math.min(innerWidth*.85/(gw*s),innerHeight*.6/top))});labs.push({e:gl,t:'g',s,y:46});
-  trees.forEach(t=>{const R=t.R,d=Math.min(2.2,ti++*.03);
-   const tg=el('g',{transform:`translate(${t.x},0)`},grove),gr=el('g',{class:'grow',style:`transform-origin:0 0;animation-delay:${d}s`},tg);
-   const w=3+t.H/45;el('path',{d:wob(0,4,2,-t.H,R,8),stroke:BARK,'stroke-width':w,fill:'none','stroke-linecap':'round'},gr);
-   el('path',{d:wob(w/3,2,w/3+2,-t.H+8,R,6),stroke:INK,'stroke-width':.8,'stroke-opacity':.55,fill:'none'},gr);
-   const tl=el('text',{x:gx+t.x*s,y:24,'text-anchor':'middle'},lab);tl.textContent=t.gn;labs.push({e:tl,t:'t',s,y:24});
-   t.bs.forEach((b,bi)=>{const bg=el('g',{class:'sway',style:`transform-origin:0 ${b.y+10}px;animation-delay:${-R()*5}s;animation-duration:${5+R()*3}s`},gr);
-    el('path',{d:`M0,${b.y+12} Q${b.tx*.55},${b.y-6+(R()-.5)*10} ${b.tx},${b.ty}`,stroke:BARK,'stroke-width':2.4,fill:'none','stroke-linecap':'round'},bg);
-    const bl=el('text',{x:gx+(t.x+b.tx)*s,y:0,'text-anchor':'middle'},lab);bl.textContent=b.bn;labs.push({e:bl,t:'b',s,y:(b.ty-b.cr-8)*s});
-    bl.setAttribute('y',(b.ty-b.cr-8)*s);bl.dataset.fixed=1;
-    b.pts.forEach((o,i)=>{const lx=b.tx+o.x,ly=b.ty+o.y,l=o.l,lg=el('g',{transform:`translate(${lx},${ly}) rotate(${Math.round(R()*360)})`},bg);
-     const lf=el('path',{d:leafD(o.r,R),fill:l.color,'fill-opacity':.85,stroke:INK,'stroke-width':1.2,class:'leaf'},lg);
+ const art=$('art'),lab=$('lab');
+ const hit=(a,b,m)=>!(b.x-b.l>=a.x+a.r+m||b.x+b.r<=a.x-a.l-m||b.y-b.u>=a.y+a.d+m||b.y+b.d<=a.y-a.u-m);
+ // spiral outwards from the middle until the item fits without overlapping anything already placed
+ const place=(items,m,asp)=>{const done=[];items.forEach(it=>{if(!done.length){it.x=it.y=0;done.push(it);return}
+  for(let rad=10;;rad+=12){const n=Math.max(8,Math.round(rad/9));for(let j=0;j<n;j++){const a=j/n*6.2832+rad*.37;it.x=Math.cos(a)*rad;it.y=Math.sin(a)*rad*asp;
+   if(!done.some(q=>hit(q,it,m))){done.push(it);return}}}})};
+ const blob=(cx,cy,a,b,R)=>{const n=24,p=[];for(let i=0;i<n;i++){const t=i/n*6.2832,k=1+(R()-.5)*.18;p.push([cx+Math.cos(t)*a*k,cy+Math.sin(t)*b*k])}
+  const m=(i,j)=>[(p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2];let d=`M${m(n-1,0)}`;for(let i=0;i<n;i++)d+=` Q${p[i]} ${m(i,(i+1)%n)}`;return d+'Z'};
+
+ // 1. lay out every tree inside its grove, then every grove inside the forest
+ const groves=[...fams.values()].sort((a,b)=>b.total-a.total).map(F=>{
+  const s=Math.max(.5,Math.min(1.4,.5+.17*Math.log10(F.total/1e5))),trees=[];
+  F.groups.forEach((G,gn)=>{const R=rng(gn+F.name),acc={'-1':0,'1':0};
+   const bs=[...G].map(([bn,ls])=>{ls.sort((a,b)=>b.sp-a.sp);let d=bn.length*5+26,mr=0;
+    const pts=ls.map(l=>{const r=rad(l.sp);mr=Math.max(mr,r);const o={l,r,d:d+r};d+=r*1.3+5;return o});
+    return{bn,pts,len:d+14,mr,th:(24+R()*12)*Math.PI/180}}).sort((a,b)=>b.len-a.len);
+   let L=24,Rt=24;
+   bs.forEach(b=>{b.side=acc[-1]<=acc[1]?-1:1;b.y=-(44+acc[b.side]);acc[b.side]+=Math.sin(b.th)*b.len+b.mr*2+12;
+    const w=Math.cos(b.th)*b.len+b.mr;if(b.side<0)L=Math.max(L,w);else Rt=Math.max(Rt,w)});
+   trees.push({gn,bs,H:60+Math.max(acc[-1],acc[1]),L,w:L+Rt+30,R})});
+  trees.forEach(t=>{t.l=t.L+6;t.r=t.w-t.L-24;t.u=70;t.d=16});
+  trees.sort((a,b)=>b.w*b.H-a.w*a.H);place(trees,8,.5);
+  const x0=Math.min(...trees.map(t=>t.x-t.l)),x1=Math.max(...trees.map(t=>t.x+t.r)),y0=Math.min(...trees.map(t=>t.y)),y1=Math.max(...trees.map(t=>t.y));
+  return{F,s,trees,x0,x1,y0,y1,l:-x0*s,r:x1*s,u:Math.max(...trees.map(t=>t.H*.55-t.y))*s,d:(y1+34)*s}});
+ place(groves,90,.6);
+
+ // 2. draw back to front so nearer groves and trees overlap the ones behind
+ let ti=0,minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
+ groves.sort((a,b)=>a.y-b.y).forEach(g=>{const F=g.F,s=g.s,gx=g.x,gy=g.y,R0=rng(F.name);
+  minX=Math.min(minX,gx-g.l);maxX=Math.max(maxX,gx+g.r);minY=Math.min(minY,gy-g.u*1.8);maxY=Math.max(maxY,gy+g.d+70);
+  g.cx=gx+(g.x0+g.x1)/2*s;g.w=g.l+g.r;g.h=g.u+g.d;g.cy=gy+(g.d-g.u)/2;
+  const grove=el('g',{transform:`translate(${gx},${gy}) scale(${s})`},art),mx=(g.x0+g.x1)/2,my=(g.y0+g.y1)/2;
+  el('path',{d:blob(mx,my,(g.x1-g.x0)/2+36,(g.y1-g.y0)/2+40,R0),fill:F.color,'fill-opacity':.13,stroke:INK,'stroke-opacity':.4,'stroke-width':1.6,'stroke-dasharray':'7 5'},grove);
+  const ly0=gy+(g.y1+44)*s,gl=el('text',{x:g.cx,y:ly0,'text-anchor':'middle',class:'g'},lab);gl.textContent=F.name;gl.style.fill=F.color;
+  gl.addEventListener('click',()=>{if(!moved)fly(g.cx,g.cy,Math.min(innerWidth*.85/g.w,innerHeight*.7/g.h))});labs.push({e:gl,t:'g',s,y:ly0});
+  g.trees.sort((a,b)=>a.y-b.y).forEach(t=>{const R=t.R,d=Math.min(2.2,ti++*.03);
+   const tg=el('g',{transform:`translate(${t.x},${t.y})`},grove),gr=el('g',{class:'grow',style:`transform-origin:0 0;animation-delay:${d}s`},tg);
+   const tw=3+t.H/45,gw2=14+t.H/18;
+   el('path',{d:wob(-gw2,4,gw2,4,R,6),stroke:INK,'stroke-width':1.2,'stroke-opacity':.5,fill:'none','stroke-linecap':'round'},tg);
+   el('path',{d:wob(0,4,2,-t.H,R,8),stroke:BARK,'stroke-width':tw,fill:'none','stroke-linecap':'round'},gr);
+   el('path',{d:wob(tw/3,2,tw/3+2,-t.H+8,R,6),stroke:INK,'stroke-width':.8,'stroke-opacity':.55,fill:'none'},gr);
+   const ty=gy+(t.y+26)*s,tl=el('text',{x:gx+t.x*s,y:ty,'text-anchor':'middle'},lab);tl.textContent=t.gn;labs.push({e:tl,t:'t',s,y:ty});
+   t.bs.forEach(b=>{const u=[b.side*Math.cos(b.th),-Math.sin(b.th)],P=q=>[u[0]*q,b.y+u[1]*q],e=P(b.len),
+     bg=el('g',{class:'sway',style:`transform-origin:0 ${b.y}px;animation-delay:${-R()*5}s;animation-duration:${5+R()*3}s`},gr);
+    el('path',{d:wob(0,b.y+6,e[0],e[1],R,10),stroke:BARK,'stroke-width':2.6,fill:'none','stroke-linecap':'round'},bg);
+    const ang=Math.atan2(u[1],u[0])*180/Math.PI,m=P(b.bn.length*2.5+12),
+     bl=el('text',{x:0,y:-3,'font-size':11,'text-anchor':'middle',transform:`translate(${m[0]},${m[1]}) rotate(${b.side<0?ang+180:ang})`},bg);
+    bl.textContent=b.bn;labs.push({e:bl,t:'bl',s});
+    b.pts.forEach((o,i)=>{const l=o.l,sg=i%2?1:-1,v=[-u[1]*sg,u[0]*sg],p=P(o.d),lx=p[0]+v[0]*(o.r+3),ly=p[1]+v[1]*(o.r+3);
+     el('path',{d:`M${p[0]},${p[1]} L${lx},${ly}`,stroke:BARK,'stroke-width':1.3},bg);
+     const lg=el('g',{transform:`translate(${lx},${ly}) rotate(${Math.round(Math.atan2(v[0],-v[1])*180/Math.PI)})`},bg),
+      lf=el('path',{d:leafD(o.r,R),fill:l.color,'fill-opacity':.85,stroke:INK,'stroke-width':1.2,class:'leaf'},lg);
      lf.style.animationDelay=(d+.7+i*.02)+'s';el('title',{},lf).textContent=l.name.replace(/\s*\(.*?\)\s*/g,'')+', '+fmt(l.sp);
-     const ax=gx+(t.x+lx)*s,ay=ly*s,ll=el('text',{x:ax,y:ay,'text-anchor':'middle'},lab);ll.textContent=l.name.replace(/\s*\(.*?\)\s*/g,'');
+     const ax=gx+(t.x+lx)*s,ay=gy+(t.y+ly)*s,ll=el('text',{x:ax,y:ay,'text-anchor':'middle'},lab);ll.textContent=l.name.replace(/\s*\(.*?\)\s*/g,'');
      labs.push({e:ll,t:'l',s,r:o.r,y:ay});leaves[l.name]={l,ax,ay,lg,r:o.r,s};
-     lf.addEventListener('click',()=>{if(!moved)select(l.name)})})})});
-  cx+=gw*s+150});
- view={w:cx-150,h:maxH+90};
- // fixed-y labels keep their own y
- labs.forEach(l=>{if(l.e.dataset.fixed){const y=l.y;l.e.style.display='none';l.fix=y}});
- const lbl=labels;labels=function(){lbl();labs.forEach(l=>{if(l.fix!==undefined)l.e.setAttribute('y',l.fix)})};
+     lf.addEventListener('click',()=>{if(!moved)select(l.name)});
+    });
+   });
+  });
+ });
+ view={x:minX,y:minY,w:maxX-minX,h:maxY-minY};
  $('names').innerHTML=Object.keys(leaves).map(n=>`<option value="${n.replace(/"/g,'&quot;')}">`).join('');
  fit();jump();
 });
@@ -164,7 +191,7 @@ function select(name){const o=leaves[name];if(!o)return;const L=o.l,p=L.p,c=L.co
 function jump(){const n=decodeURIComponent(location.hash.slice(1));if(n)select(n)}
 addEventListener('hashchange',jump);
 $('cclose').onclick=()=>{$('card').classList.add('hidden');document.querySelectorAll('.ring').forEach(r=>r.remove());history.replaceState(null,'',location.pathname)};
-$('reset').onclick=()=>view&&fit();
+$('nclose').onclick=()=>$('note').remove();sv.addEventListener('dblclick',()=>view&&fit());
 $('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase(),n=Object.keys(leaves).find(k=>k.toLowerCase()===v)||Object.keys(leaves).find(k=>k.toLowerCase().includes(v));if(n)select(n)});
 
 let drag=null;

@@ -271,6 +271,7 @@ fetch('data/languages.geojson')
     }
 
     function selectLanguage(lang, props, latlng) {
+      if (window.gtag) gtag('event', 'select_language', { language_name: lang, page: 'map' });
       activeLanguage = lang;
       allAreaLayers.forEach(l => l.setStyle({ fillOpacity: 0.12, weight: 0.8 }));
       (areaLayersByLanguage[lang] || []).forEach(l => {

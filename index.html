@@ -54,7 +54,7 @@ header { padding: 26px 0 0; text-align: center; }
 /* Hero: the word "language" in twelve languages */
 .hero {
   display: grid;
-  grid-template-columns: 1fr 1.1fr;
+  grid-template-columns: .8fr 1.3fr;
   gap: 48px;
   align-items: center;
   padding: 56px 0 64px;
@@ -73,18 +73,22 @@ h1 {
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
-  gap: 6px 26px;
+  gap: 2px 16px;
   margin: 0;
   padding: 0;
   list-style: none;
   font-family: var(--display);
   line-height: 1.15;
 }
-.specimen li:nth-child(3n+1) { color: var(--teal); }
-.specimen li:nth-child(5n) { color: var(--muted); }
+.specimen .w:nth-child(3n+1) { color: var(--teal); }
+.specimen .w:nth-child(5n) { color: var(--muted); }
 .s1 { font-size: 3.4rem; font-weight: 700; }
 .s2 { font-size: 2.4rem; }
 .s3 { font-size: 1.7rem; }
+
+.w { font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; line-height: 1.15; }
+.w:hover, .w:focus-visible { color: var(--navy) !important; text-decoration: underline wavy var(--saffron); text-underline-offset: 6px; }
+.caption { margin: 18px 0 0; font: 500 .95rem var(--display); color: var(--muted); min-height: 1.5em; }
 
 /* Panels */
 .panel {
@@ -152,8 +156,8 @@ footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.9
 @keyframes rise { from { opacity: 0; transform: translateY(22px) rotate(-2deg); } to { opacity: 1; transform: none; } }
 @keyframes fill { from { transform: scaleX(0); } to { transform: scaleX(1); } }
 @keyframes drift { from { transform: translateY(0); } to { transform: translateY(-5px); } }
-.specimen li { animation: rise .8s cubic-bezier(.2,.8,.2,1) both, drift 3.5s ease-in-out 1.6s infinite alternate; }
-.specimen li:nth-child(even) { animation-duration: .8s, 4.4s; }
+.specimen .w { animation: rise .8s cubic-bezier(.2,.8,.2,1) both, drift 3.5s ease-in-out 1.6s infinite alternate; }
+.specimen .w:nth-child(even) { animation-duration: .8s, 4.4s; }
 .bar i { transform-origin: left; animation: fill 1.1s cubic-bezier(.2,.8,.2,1) .5s both; }
 .panel { transition: transform .3s cubic-bezier(.2,.8,.2,1), filter .2s; }
 .panel.reveal.in:hover { transform: translateY(-5px); }
@@ -181,20 +185,10 @@ footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.9
         <h1>How the world's languages connect</h1>
         <p class="lede">Explore where languages are spoken, how they are related, and how well you can tell them apart.</p>
       </div>
-      <ul class="specimen" aria-label="The word language written in twelve languages">
-        <li class="s1" lang="hu" title="Hungarian">nyelv</li>
-        <li class="s2" lang="ar" dir="rtl" title="Arabic">لغة</li>
-        <li class="s3" lang="hi" title="Hindi">भाषा</li>
-        <li class="s1" lang="zh" title="Chinese">语言</li>
-        <li class="s3" lang="ru" title="Russian">язык</li>
-        <li class="s2" lang="el" title="Greek">γλώσσα</li>
-        <li class="s3" lang="sw" title="Swahili">lugha</li>
-        <li class="s2" lang="ko" title="Korean">언어</li>
-        <li class="s3" lang="he" dir="rtl" title="Hebrew">שפה</li>
-        <li class="s2" lang="ja" title="Japanese">言語</li>
-        <li class="s3" lang="ta" title="Tamil">மொழி</li>
-        <li class="s2" lang="ka" title="Georgian">ენა</li>
-      </ul>
+      <div>
+        <div class="specimen" id="specimen" role="group" aria-label="The word language written in many languages"></div>
+        <p class="caption" id="cap" aria-live="polite">Hover a word to see its language. Click one to hear it.</p>
+      </div>
     </section>
 
     <a class="panel map-panel" href="./interactive-map/index.html">
@@ -239,7 +233,25 @@ footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.9
   </footer>
 </div>
 <script>
-document.querySelectorAll('.specimen li').forEach((li,i)=>li.style.animationDelay=(i*.07)+'s,'+(1.6+i*.2)+'s');
+const WORDS=[['nyelv','hu','Hungarian'],['language','en','English'],['لغة','ar','Arabic',1],['भाषा','hi','Hindi'],['语言','zh','Chinese'],['язык','ru','Russian'],['γλώσσα','el','Greek'],['lugha','sw','Swahili'],['언어','ko','Korean'],['שפה','he','Hebrew',1],['言語','ja','Japanese'],['மொழி','ta','Tamil'],['ენა','ka','Georgian'],
+['lengua','es','Spanish'],['langue','fr','French'],['Sprache','de','German'],['lingua','it','Italian'],['língua','pt','Portuguese'],['taal','nl','Dutch'],['språk','sv','Swedish'],['język','pl','Polish'],['dil','tr','Turkish'],['kieli','fi','Finnish'],['زبان','fa','Persian',1],['ภาษา','th','Thai'],['ngôn ngữ','vi','Vietnamese'],['ভাষা','bn','Bengali'],['bahasa','id','Indonesian'],['լեզու','hy','Armenian'],['ቋንቋ','am','Amharic'],['iaith','cy','Welsh'],['teanga','ga','Irish'],['hizkuntza','eu','Basque'],['ʻōlelo','haw','Hawaiian'],['reo','mi','Māori'],['èdè','yo','Yoruba'],['ulimi','zu','Zulu'],['tungumál','is','Icelandic'],['lingvo','eo','Esperanto'],['ഭാഷ','ml','Malayalam'],['భాష','te','Telugu'],['ភាសា','km','Khmer'],['хэл','mn','Mongolian'],['jazyk','cs','Czech'],['мова','uk','Ukrainian'],['wika','tl','Tagalog'],['gjuhë','sq','Albanian'],['lingwa','mt','Maltese'],['keel','et','Estonian'],['llengua','ca','Catalan'],['simi','qu','Quechua']];
+const box=document.getElementById('specimen'),cap=document.getElementById('cap'),sizes=[2.7,1.5,1.15,2,1.3,1.7,1.1,2.3];
+WORDS.forEach(([t,l,n,rtl],i)=>{const b=document.createElement('button');b.type='button';b.className='w';b.lang=l;if(rtl)b.dir='rtl';b.textContent=t;
+ b.style.fontSize=sizes[i%sizes.length]+'rem';b.style.animationDelay=(i*.04)+'s,'+(1.6+i*.15)+'s';
+ const say=()=>cap.textContent=n+' \u00b7 '+t;b.addEventListener('pointerenter',say);b.addEventListener('focus',say);
+ b.addEventListener('click',()=>{say();b.animate([{scale:1},{scale:1.4},{scale:1}],{duration:450,easing:'ease-out'});
+  if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;speechSynthesis.speak(u)}});
+ box.appendChild(b)});
+// words scatter away from the cursor and drift back
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
+ const ws=[...box.children];let mx=-999,my=-999,raf=0;
+ const tick=()=>{raf=0;let busy=false;ws.forEach(w=>{const r=w.getBoundingClientRect(),dx0=w._x||0,dy0=w._y||0,cx=r.left+r.width/2-dx0,cy=r.top+r.height/2-dy0,
+   dx=cx-mx,dy=cy-my,d=Math.hypot(dx,dy)||1,f=d<150?Math.pow(1-d/150,2)*48:0,tx=dx/d*f,ty=dy/d*f;
+  w._x=dx0+(tx-dx0)*.18;w._y=dy0+(ty-dy0)*.18;if(Math.abs(tx-w._x)+Math.abs(ty-w._y)>.3)busy=true;w.style.translate=w._x+'px '+w._y+'px'});
+  if(busy)raf=requestAnimationFrame(tick)};
+ const go=()=>{if(!raf)raf=requestAnimationFrame(tick)};
+ box.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;go()});
+ box.addEventListener('pointerleave',()=>{mx=my=-999;go()})}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.panel').forEach((p,i)=>{p.classList.add('reveal');p.style.transitionDelay=(i%2*.12)+'s';io.observe(p)});
 </script>

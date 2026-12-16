@@ -9,6 +9,7 @@
   --saffron: #F0B440;
   --display: 'Bricolage Grotesque', 'Helvetica Neue', Arial, sans-serif;
   --text: 'Source Serif 4', Georgia, serif;
+  --hand: 'Caveat', 'Comic Sans MS', cursive;
 }
 * { box-sizing: border-box; }
 html, body {
@@ -43,6 +44,21 @@ html, body {
 .nyelva-brand { color: #fff; text-decoration: none; font-weight: 700; font-size: 1.25rem; letter-spacing: -0.03em; }
 .nyelva-page-tag { color: var(--saffron); font-size: 0.95rem; font-weight: 500; }
 
+/* Search */
+.nyelva-topbar input {
+  margin-left: auto;
+  width: min(260px, 38vw);
+  padding: 7px 10px;
+  border: 0;
+  border-radius: 4px;
+  font-family: var(--display);
+  font-size: 0.9rem;
+}
+.nyelva-topbar input.nf { outline: 3px solid #E0795F; animation: shake 0.3s; }
+@keyframes shake { 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+.label-plate { fill: var(--bg); fill-opacity: 0.8; stroke: var(--ink); stroke-opacity: 0.22; stroke-width: 1; pointer-events: none; }
+.lang-inner { pointer-events: none; }
+
 /* Intro note */
 .atlas-note {
   position: fixed;
@@ -67,9 +83,8 @@ html, body {
 
 /* Circle labels */
 .svg-circle-label {
-  font-family: var(--display);
+  font-family: var(--hand);
   font-weight: 700;
-  font-size: 11px;
   fill: var(--ink);
   paint-order: stroke fill;
   stroke: rgba(228, 236, 232, 0.95);
@@ -80,7 +95,8 @@ html, body {
   transition: opacity 0.15s ease;
 }
 .svg-circle-label.is-dimmed { opacity: 0.25; }
-.svg-circle-label.is-active { font-size: 12.5px; opacity: 1; }
+.svg-circle-label.is-active { opacity: 1; }
+.lang-blob { mix-blend-mode: multiply; stroke-linejoin: round; transition: fill-opacity 0.2s, stroke-width 0.2s; cursor: pointer; }
 
 /* Language detail card */
 .lang-detail-card {
@@ -192,6 +208,8 @@ a.detail-zoom-btn { display: inline-block; text-decoration: none; }
 .leaflet-control-attribution a { color: var(--accent) !important; }
 
 @media (max-width: 640px) {
+  .nyelva-page-tag { display: none; }
+  .nyelva-topbar input { width: 36vw; }
   .atlas-note { display: none; }
   .lang-detail-card { left: 12px; right: 12px; bottom: 16px; width: auto; max-height: 60vh; }
 }

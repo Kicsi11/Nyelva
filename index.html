@@ -86,7 +86,7 @@ h1 {
 .s2 { font-size: 2.4rem; }
 .s3 { font-size: 1.7rem; }
 
-.w { font: inherit; background: none; border: 0; padding: 0; color: inherit; cursor: pointer; line-height: 1.15; }
+.w { font: inherit; background: none; border: 0; padding: 2px 3px; color: inherit; cursor: pointer; line-height: 1.15; }
 .w:hover, .w:focus-visible { color: var(--navy) !important; text-decoration: underline wavy var(--saffron); text-underline-offset: 6px; }
 .caption { margin: 18px 0 0; font: 500 .95rem var(--display); color: var(--muted); min-height: 1.5em; }
 
@@ -235,23 +235,34 @@ footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.9
 <script>
 const WORDS=[['nyelv','hu','Hungarian'],['language','en','English'],['لغة','ar','Arabic',1],['भाषा','hi','Hindi'],['语言','zh','Chinese'],['язык','ru','Russian'],['γλώσσα','el','Greek'],['lugha','sw','Swahili'],['언어','ko','Korean'],['שפה','he','Hebrew',1],['言語','ja','Japanese'],['மொழி','ta','Tamil'],['ენა','ka','Georgian'],
 ['lengua','es','Spanish'],['langue','fr','French'],['Sprache','de','German'],['lingua','it','Italian'],['língua','pt','Portuguese'],['taal','nl','Dutch'],['språk','sv','Swedish'],['język','pl','Polish'],['dil','tr','Turkish'],['kieli','fi','Finnish'],['زبان','fa','Persian',1],['ภาษา','th','Thai'],['ngôn ngữ','vi','Vietnamese'],['ভাষা','bn','Bengali'],['bahasa','id','Indonesian'],['լեզու','hy','Armenian'],['ቋንቋ','am','Amharic'],['iaith','cy','Welsh'],['teanga','ga','Irish'],['hizkuntza','eu','Basque'],['ʻōlelo','haw','Hawaiian'],['reo','mi','Māori'],['èdè','yo','Yoruba'],['ulimi','zu','Zulu'],['tungumál','is','Icelandic'],['lingvo','eo','Esperanto'],['ഭാഷ','ml','Malayalam'],['భాష','te','Telugu'],['ភាសា','km','Khmer'],['хэл','mn','Mongolian'],['jazyk','cs','Czech'],['мова','uk','Ukrainian'],['wika','tl','Tagalog'],['gjuhë','sq','Albanian'],['lingwa','mt','Maltese'],['keel','et','Estonian'],['llengua','ca','Catalan'],['simi','qu','Quechua']];
+let voices=[];
+if('speechSynthesis' in window){const lv=()=>voices=speechSynthesis.getVoices();lv();speechSynthesis.onvoiceschanged=lv}
+const voiceFor=c=>voices.find(v=>v.lang.toLowerCase().replace('_','-').split('-')[0]===c);
 const box=document.getElementById('specimen'),cap=document.getElementById('cap'),sizes=[2.7,1.5,1.15,2,1.3,1.7,1.1,2.3];
 WORDS.forEach(([t,l,n,rtl],i)=>{const b=document.createElement('button');b.type='button';b.className='w';b.lang=l;if(rtl)b.dir='rtl';b.textContent=t;
  b.style.fontSize=sizes[i%sizes.length]+'rem';b.style.animationDelay=(i*.04)+'s,'+(1.6+i*.15)+'s';
  const say=()=>cap.textContent=n+' \u00b7 '+t;b.addEventListener('pointerenter',say);b.addEventListener('focus',say);
  b.addEventListener('click',()=>{say();b.animate([{scale:1},{scale:1.4},{scale:1}],{duration:450,easing:'ease-out'});
-  if('speechSynthesis' in window){speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang=l;speechSynthesis.speak(u)}});
+  if(window.gtag)gtag('event','hear_word',{language_name:n});
+  if(!('speechSynthesis' in window)){cap.textContent=n+' \u00b7 '+t+' (this browser cannot speak)';return}
+  const v=voiceFor(l);
+  if(!v){cap.textContent=n+' \u00b7 '+t+' (no '+n+' voice installed on this device)';return}
+  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.85;speechSynthesis.speak(u)});
  box.appendChild(b)});
 // words scatter away from the cursor and drift back
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
- const ws=[...box.children];let mx=-999,my=-999,raf=0;
- const tick=()=>{raf=0;let busy=false;ws.forEach(w=>{const r=w.getBoundingClientRect(),dx0=w._x||0,dy0=w._y||0,cx=r.left+r.width/2-dx0,cy=r.top+r.height/2-dy0,
-   dx=cx-mx,dy=cy-my,d=Math.hypot(dx,dy)||1,f=d<150?Math.pow(1-d/150,2)*48:0,tx=dx/d*f,ty=dy/d*f;
-  w._x=dx0+(tx-dx0)*.18;w._y=dy0+(ty-dy0)*.18;if(Math.abs(tx-w._x)+Math.abs(ty-w._y)>.3)busy=true;w.style.translate=w._x+'px '+w._y+'px'});
+ const ws=[...box.children];let mx=-999,my=-999,raf=0,hov=null;
+ // neighbours ease aside; the word under the cursor stays put and grows slightly so it is easy to click
+ const tick=()=>{raf=0;let busy=false;ws.forEach(w=>{const r=w.getBoundingClientRect(),dx0=w._x||0,dy0=w._y||0,s0=w._s||1,cx=r.left+r.width/2-dx0,cy=r.top+r.height/2-dy0,
+   dx=cx-mx,dy=cy-my,d=Math.hypot(dx,dy)||1,mine=w===hov,f=!mine&&d<130?Math.pow(1-d/130,2)*22:0,tx=dx/d*f,ty=dy/d*f,ts=mine?1.12:1;
+  w._x=dx0+(tx-dx0)*.2;w._y=dy0+(ty-dy0)*.2;w._s=s0+(ts-s0)*.2;
+  if(Math.abs(tx-w._x)+Math.abs(ty-w._y)+Math.abs(ts-w._s)*20>.3)busy=true;
+  w.style.translate=w._x+'px '+w._y+'px';w.style.scale=w._s});
   if(busy)raf=requestAnimationFrame(tick)};
  const go=()=>{if(!raf)raf=requestAnimationFrame(tick)};
- box.addEventListener('pointermove',e=>{mx=e.clientX;my=e.clientY;go()});
- box.addEventListener('pointerleave',()=>{mx=my=-999;go()})}
+ ws.forEach(w=>{w.addEventListener('pointerenter',()=>{hov=w;go()});w.addEventListener('pointerleave',()=>{if(hov===w)hov=null;go()})});
+ box.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;mx=e.clientX;my=e.clientY;go()});
+ box.addEventListener('pointerleave',()=>{mx=my=-999;hov=null;go()})}
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.panel').forEach((p,i)=>{p.classList.add('reveal');p.style.transitionDelay=(i%2*.12)+'s';io.observe(p)});
 </script>

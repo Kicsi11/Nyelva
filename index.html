@@ -6,12 +6,12 @@
 <title>Nyelva: maps and trees of the world's languages</title>
 <meta name="description" content="An interactive world language map, a language family tree, and a language guessing game.">
 
-<script async src="https://www.googletagmanager.com/gtag/js?id=G-W28PVNYTXP"></script>
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PKXHR9HMTR"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   function gtag(){dataLayer.push(arguments);}
   gtag('js', new Date());
-  gtag('config', 'G-W28PVNYTXP');
+  gtag('config', 'G-PKXHR9HMTR');
 </script>
 
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -187,7 +187,7 @@ footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.9
       </div>
       <div>
         <div class="specimen" id="specimen" role="group" aria-label="The word language written in many languages"></div>
-        <p class="caption" id="cap" aria-live="polite">Hover a word to see its language. Click one to hear it.</p>
+        <p class="caption" id="cap" aria-live="polite">Hover a word to see which language it is.</p>
       </div>
     </section>
 
@@ -235,19 +235,11 @@ footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.9
 <script>
 const WORDS=[['nyelv','hu','Hungarian'],['language','en','English'],['لغة','ar','Arabic',1],['भाषा','hi','Hindi'],['语言','zh','Chinese'],['язык','ru','Russian'],['γλώσσα','el','Greek'],['lugha','sw','Swahili'],['언어','ko','Korean'],['שפה','he','Hebrew',1],['言語','ja','Japanese'],['மொழி','ta','Tamil'],['ენა','ka','Georgian'],
 ['lengua','es','Spanish'],['langue','fr','French'],['Sprache','de','German'],['lingua','it','Italian'],['língua','pt','Portuguese'],['taal','nl','Dutch'],['språk','sv','Swedish'],['język','pl','Polish'],['dil','tr','Turkish'],['kieli','fi','Finnish'],['زبان','fa','Persian',1],['ภาษา','th','Thai'],['ngôn ngữ','vi','Vietnamese'],['ভাষা','bn','Bengali'],['bahasa','id','Indonesian'],['լեզու','hy','Armenian'],['ቋንቋ','am','Amharic'],['iaith','cy','Welsh'],['teanga','ga','Irish'],['hizkuntza','eu','Basque'],['ʻōlelo','haw','Hawaiian'],['reo','mi','Māori'],['èdè','yo','Yoruba'],['ulimi','zu','Zulu'],['tungumál','is','Icelandic'],['lingvo','eo','Esperanto'],['ഭാഷ','ml','Malayalam'],['భాష','te','Telugu'],['ភាសា','km','Khmer'],['хэл','mn','Mongolian'],['jazyk','cs','Czech'],['мова','uk','Ukrainian'],['wika','tl','Tagalog'],['gjuhë','sq','Albanian'],['lingwa','mt','Maltese'],['keel','et','Estonian'],['llengua','ca','Catalan'],['simi','qu','Quechua']];
-let voices=[];
-if('speechSynthesis' in window){const lv=()=>voices=speechSynthesis.getVoices();lv();speechSynthesis.onvoiceschanged=lv}
-const voiceFor=c=>voices.find(v=>v.lang.toLowerCase().replace('_','-').split('-')[0]===c);
 const box=document.getElementById('specimen'),cap=document.getElementById('cap'),sizes=[2.7,1.5,1.15,2,1.3,1.7,1.1,2.3];
 WORDS.forEach(([t,l,n,rtl],i)=>{const b=document.createElement('button');b.type='button';b.className='w';b.lang=l;if(rtl)b.dir='rtl';b.textContent=t;
  b.style.fontSize=sizes[i%sizes.length]+'rem';b.style.animationDelay=(i*.04)+'s,'+(1.6+i*.15)+'s';
  const say=()=>cap.textContent=n+' \u00b7 '+t;b.addEventListener('pointerenter',say);b.addEventListener('focus',say);
- b.addEventListener('click',()=>{say();b.animate([{scale:1},{scale:1.4},{scale:1}],{duration:450,easing:'ease-out'});
-  if(window.gtag)gtag('event','hear_word',{language_name:n});
-  if(!('speechSynthesis' in window)){cap.textContent=n+' \u00b7 '+t+' (this browser cannot speak)';return}
-  const v=voiceFor(l);
-  if(!v){cap.textContent=n+' \u00b7 '+t+' (no '+n+' voice installed on this device)';return}
-  speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.voice=v;u.lang=v.lang;u.rate=.85;speechSynthesis.speak(u)});
+ b.addEventListener('click',()=>{say();b.animate([{scale:1},{scale:1.4},{scale:1}],{duration:450,easing:'ease-out'});});
  box.appendChild(b)});
 // words scatter away from the cursor and drift back
 if(!matchMedia('(prefers-reduced-motion: reduce)').matches){

@@ -94,6 +94,26 @@ function buildDetailRows(props) {
   return rows;
 }
 
+// Hand-drawn blob: a wobbly outline that is the same every time for a given language
+function seeded(str) {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+  return () => { h = Math.imul(h ^ (h >>> 15), 2246822507); h ^= h >>> 13; return (h >>> 0) % 10000 / 10000; };
+}
+function blobLatLngs(center, meters, seed) {
+  const R = seeded(seed);
+  const ph = [R() * 6.28, R() * 6.28, R() * 6.28];
+  const cosLat = Math.max(0.2, Math.cos(center.lat * Math.PI / 180));
+  const pts = [];
+  for (let i = 0; i < 40; i++) {
+    const a = (i / 40) * 2 * Math.PI;
+    const r = meters * (1 + 0.14 * Math.sin(2 * a + ph[0]) + 0.09 * Math.sin(3 * a + ph[1]) +
+      0.05 * Math.sin(5 * a + ph[2]) + (R() - 0.5) * 0.04);
+    pts.push([center.lat + (r * Math.sin(a)) / 111320, center.lng + (r * Math.cos(a)) / (111320 * cosLat)]);
+  }
+  return pts;
+}
+
 const bounds = [[-90, -180], [90, 180]];
 const map = L.map('map', { maxBounds: bounds, maxBoundsViscosity: 1.0, minZoom: 2 }).setView([20, 0], 2);
 
@@ -101,6 +121,29 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '&copy; OpenStreetMap contributors',
   maxZoom: 19
 }).addTo(map);
+
+// Hatched fills: one diagonal-line pattern per family color, so the shapes look pen-and-ink
+const svgR = map.getRenderer({ options: {} });
+const NS = 'http://www.w3.org/2000/svg';
+const hatchDefs = document.createElementNS(NS, 'defs');
+svgR._container.insertBefore(hatchDefs, svgR._container.firstChild);
+const hatchIds = {};
+function hatch(color) {
+  if (!hatchIds[color]) {
+    const id = 'hatch' + Object.keys(hatchIds).length;
+    hatchIds[color] = id;
+    const pat = document.createElementNS(NS, 'pattern');
+    pat.setAttribute('id', id);
+    pat.setAttribute('patternUnits', 'userSpaceOnUse');
+    pat.setAttribute('width', 8);
+    pat.setAttribute('height', 8);
+    pat.setAttribute('patternTransform', 'rotate(40)');
+    pat.innerHTML = '<rect width="8" height="8" fill="' + color + '" fill-opacity="0.14"/>' +
+      '<line x1="0" y1="0" x2="0" y2="8" stroke="' + color + '" stroke-width="2.2" stroke-opacity="0.45"/>';
+    hatchDefs.appendChild(pat);
+  }
+  return 'url(#' + hatchIds[color] + ')';
+}
 
 fetch('data/languages.geojson')
   .then(res => res.json())
@@ -236,15 +279,18 @@ fetch('data/languages.geojson')
       });
       circleRecords.forEach(rec => {
         if (rec.lang === lang) {
-          rec.circle.setStyle({ fillOpacity: 0.82, weight: 2.5, color: INK });
+          rec.circle.setStyle({ fillOpacity: 1, weight: 2.8, color: INK });
+          rec.inner.setStyle({ opacity: 1, color: INK });
           rec.circle.bringToFront();
           if (rec.svgText && rec.svgText.parentNode) {
+            rec.svgText.parentNode.appendChild(rec.plate);
             rec.svgText.parentNode.appendChild(rec.svgText);
             rec.svgText.classList.add('is-active');
             rec.svgText.classList.remove('is-dimmed');
           }
         } else {
-          rec.circle.setStyle({ fillOpacity: 0.22, weight: 1, color: PAPER });
+          rec.circle.setStyle({ fillOpacity: 0.25, weight: 1, color: PAPER });
+          rec.inner.setStyle({ opacity: 0.15 });
           if (rec.svgText) {
             rec.svgText.classList.remove('is-active');
             rec.svgText.classList.add('is-dimmed');
@@ -259,7 +305,8 @@ fetch('data/languages.geojson')
       activeLatLng = null;
       allAreaLayers.forEach(l => l.setStyle(defaultAreaStyle(l.feature)));
       circleRecords.forEach(rec => {
-        rec.circle.setStyle({ fillOpacity: 0.56, weight: 1.5, color: PAPER });
+        rec.circle.setStyle({ fillOpacity: 0.9, weight: 2, color: rec.color });
+        rec.inner.setStyle({ opacity: 0.7, color: rec.color });
         if (rec.svgText) rec.svgText.classList.remove('is-active', 'is-dimmed');
       });
       detailCard.classList.add('hidden');
@@ -295,23 +342,30 @@ fetch('data/languages.geojson')
       const props = feature.properties;
       const lang = props.language || '';
 
-      const circle = L.circle(latlng, {
-        radius: getCircleMeters(props),
-        fillColor: getLanguageColor(props),
-        fillOpacity: 0.56,
-        color: PAPER,
-        weight: 1.5,
-        opacity: 0.95
+      const radiusMeters = getCircleMeters(props);
+      const color = getLanguageColor(props);
+      const circle = L.polygon(blobLatLngs(latlng, radiusMeters, lang), {
+        fillColor: hatch(color),
+        fillOpacity: 0.9,
+        color: color,
+        weight: 2,
+        opacity: 0.95,
+        className: 'lang-blob'
+      }).addTo(map);
+      // A second, dashed outline just inside the first, like a pen-drawn stamp
+      const inner = L.polygon(blobLatLngs(latlng, radiusMeters * 0.84, lang + '~'), {
+        fill: false, color: color, weight: 1, opacity: 0.7, dashArray: '4 3',
+        interactive: false, className: 'lang-inner'
       }).addTo(map);
 
-      circleRecords.push({ lang: lang, latlng: latlng, circle: circle, svgText: null });
+      circleRecords.push({ lang: lang, latlng: latlng, circle: circle, inner: inner, svgText: null, plate: null, radius: radiusMeters, color: color });
 
       circle.on('mouseover', () => {
-        if (activeLanguage !== lang) circle.setStyle({ weight: 2.5, fillOpacity: 0.8 });
+        if (activeLanguage !== lang) circle.setStyle({ weight: 3, fillOpacity: 1 });
       });
       circle.on('mouseout', () => {
         if (activeLanguage !== lang) {
-          circle.setStyle({ weight: activeLanguage ? 1 : 1.5, fillOpacity: activeLanguage ? 0.22 : 0.56 });
+          circle.setStyle({ weight: activeLanguage ? 1 : 2, fillOpacity: activeLanguage ? 0.25 : 0.9 });
         }
       });
       circle.on('click', e => {
@@ -324,7 +378,6 @@ fetch('data/languages.geojson')
       const svg = map.getPanes().overlayPane.querySelector('svg');
       if (!svg) return;
       const svgNS = 'http://www.w3.org/2000/svg';
-
       let textGroup = svg.querySelector('#nyelva-label-layer');
       if (!textGroup) {
         textGroup = document.createElementNS(svgNS, 'g');
@@ -333,27 +386,59 @@ fetch('data/languages.geojson')
       svg.appendChild(textGroup);
 
       const zoom = map.getZoom();
-      circleRecords.forEach(rec => {
-        const shortName = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
-        if (!rec.svgText) {
-          const textEl = document.createElementNS(svgNS, 'text');
-          textEl.textContent = shortName;
-          textEl.setAttribute('text-anchor', 'middle');
-          textEl.setAttribute('dominant-baseline', 'central');
-          textEl.setAttribute('class', 'svg-circle-label');
-          textGroup.appendChild(textEl);
-          rec.svgText = textEl;
-        }
-        const pt = map.latLngToLayerPoint(rec.latlng);
-        rec.svgText.setAttribute('x', pt.x);
-        rec.svgText.setAttribute('y', pt.y);
+      const CHAR_W = 0.44; // average glyph width in em for the hand-lettered font
 
+      circleRecords.forEach(rec => {
+        if (!rec.svgText) {
+          rec.name = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
+          rec.plate = document.createElementNS(svgNS, 'rect');
+          rec.plate.setAttribute('class', 'label-plate');
+          rec.plate.setAttribute('rx', 7);
+          textGroup.appendChild(rec.plate);
+          rec.svgText = document.createElementNS(svgNS, 'text');
+          rec.svgText.setAttribute('text-anchor', 'middle');
+          rec.svgText.setAttribute('class', 'svg-circle-label');
+          textGroup.appendChild(rec.svgText);
+        }
         const metersPerPixel =
           (40075016.686 * Math.abs(Math.cos((rec.latlng.lat * Math.PI) / 180))) / Math.pow(2, zoom + 8);
-        const pixelDiameter = (rec.circle.getRadius() * 2) / metersPerPixel;
-        const approxTextWidth = shortName.length * 6.5;
-        rec.svgText.style.display =
-          activeLanguage === rec.lang || pixelDiameter >= approxTextWidth * 0.72 ? '' : 'none';
+        const px = (rec.radius * 2) / metersPerPixel;
+        const name = rec.name;
+
+        // Fit the name to the blob: try one line, then every two-line split, keep the biggest
+        let lines = [name];
+        let fs = Math.min((px * 0.7) / (name.length * CHAR_W), px * 0.26);
+        const words = name.split(' ');
+        for (let i = 1; i < words.length; i++) {
+          const a = words.slice(0, i).join(' ');
+          const b = words.slice(i).join(' ');
+          const f = Math.min((px * 0.7) / (Math.max(a.length, b.length) * CHAR_W), px * 0.2);
+          if (f > fs * 1.15) { fs = f; lines = [a, b]; }
+        }
+        fs = Math.min(fs, 28);
+
+        const active = activeLanguage === rec.lang;
+        if (!active && fs < 11) { rec.svgText.style.display = 'none'; rec.plate.style.display = 'none'; return; }
+        if (active) fs = Math.max(fs, 14);
+
+        const pt = map.latLngToLayerPoint(rec.latlng);
+        rec.svgText.style.display = '';
+        rec.svgText.style.fontSize = fs + 'px';
+        rec.svgText.textContent = '';
+        lines.forEach((ln, i) => {
+          const t = document.createElementNS(svgNS, 'tspan');
+          t.setAttribute('x', pt.x);
+          t.setAttribute('y', pt.y + (i - (lines.length - 1) / 2) * fs * 0.95 + fs * 0.3);
+          t.textContent = ln;
+          rec.svgText.appendChild(t);
+        });
+        // paper plate behind the lettering so it stays readable over the hatching
+        const bb = rec.svgText.getBBox();
+        rec.plate.setAttribute('x', bb.x - 6);
+        rec.plate.setAttribute('y', bb.y - 1);
+        rec.plate.setAttribute('width', bb.width + 12);
+        rec.plate.setAttribute('height', bb.height + 2);
+        rec.plate.style.display = '';
       });
     }
     map.on('viewreset moveend zoomend', syncSvgLabels);
@@ -371,5 +456,28 @@ fetch('data/languages.geojson')
     }
     jumpToHash();
     window.addEventListener('hashchange', jumpToHash);
+
+    // 5. Search box
+    const q = document.getElementById('q');
+    const list = document.getElementById('names');
+    if (q && list) {
+      const keys = Object.keys(pointInfoByLanguage).sort();
+      keys.forEach(n => { const o = document.createElement('option'); o.value = n; list.appendChild(o); });
+      q.addEventListener('change', () => {
+        const v = q.value.trim().toLowerCase();
+        if (!v) return;
+        const short = k => k.replace(/\s*\(.*?\)\s*/g, '').toLowerCase();
+        const hit = keys.find(k => k.toLowerCase() === v) || keys.find(k => short(k) === v) ||
+          keys.find(k => k.toLowerCase().includes(v));
+        if (!hit) {
+          q.classList.add('nf');
+          setTimeout(() => q.classList.remove('nf'), 700);
+          return;
+        }
+        selectLanguage(hit, pointInfoByLanguage[hit], coordsByLanguage[hit]);
+        map.flyTo(coordsByLanguage[hit], Math.max(5, map.getZoom()), { duration: 0.8 });
+        q.blur();
+      });
+    }
   })
   .catch(err => console.error('GeoJSON load error:', err));

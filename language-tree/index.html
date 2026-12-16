@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-PKXHR9HMTR"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-PKXHR9HMTR');
+</script>
 <title>Nyelva Forest: language families as groves</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -222,7 +229,7 @@ fetch('../interactive-map/data/languages.geojson').then(r=>r.json()).then(data=>
  fit();jump();
 });
 
-function select(name){const o=leaves[name];if(!o)return;const L=o.l,p=L.p,c=L.color;sel=name;
+function select(name){const o=leaves[name];if(!o)return;const L=o.l,p=L.p,c=L.color;sel=name;if(window.gtag)gtag('event','select_language',{language_name:name,page:'forest'});
  document.querySelectorAll('.ring').forEach(r=>r.remove());el('circle',{r:o.r+5,class:'ring'},o.lg);
  $('cbar').style.background=c;const f=$('cfam');f.textContent=L.fam.name;f.style.color=c;
  $('ctitle').textContent=name.replace(/\s*\(.*?\)\s*/g,'');$('cnative').textContent=(name.match(/\((.*?)\)/)||[])[1]||'';

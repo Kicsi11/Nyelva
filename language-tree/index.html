@@ -102,7 +102,8 @@ function colorMap(fs){const ks=[...new Set(fs.map(f=>famKey(f.properties.family)
 function speakers(p){if(typeof p.speakers==='number')return p.speakers;const m=(p.description||'').match(/Speakers:\s*~?\s*([\d.,]+)\s*(k|m|million|b|billion)?/i);if(!m)return 100000;let n=parseFloat(m[1].replace(/,/g,''));const u=(m[2]||'').toLowerCase();return n*(u==='k'?1e3:u==='m'||u==='million'?1e6:u?1e9:1)}
 const fmt=n=>n>=1e9?(n/1e9).toFixed(1).replace(/\.0$/,'')+'B speakers':n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M speakers':n>=1e3?Math.round(n/1e3)+'k speakers':n+' speakers';
 const rows=p=>(p.description||'').split(/<br\s*\/?>/i).map(l=>l.replace(/<[^>]*>/g,'').trim()).filter(l=>l.includes(':')).map(l=>[l.slice(0,l.indexOf(':')).trim(),l.slice(l.indexOf(':')+1).trim()]).filter(r=>r[1]&&!/speakers/i.test(r[0]));
-function ancestry(p,key){const r=rows(p).find(x=>/ancestry/i.test(x[0]));if(!r)return[];const a=r[1].split(/\s*(?:>|→|›|»|\/|,|;)\s*/).map(s=>s.trim()).filter(Boolean);if(a.length&&famKey(a[0])===key)a.shift();return a}
+function ancestry(p,key){const r=rows(p).find(x=>/ancestry/i.test(x[0])),raw=p.tree||(r&&r[1]);if(!raw)return[];
+ const a=(Array.isArray(raw)?raw:String(raw).split(/\s*(?:>|→|›|»|\/|,|;)\s*/)).map(x=>String(x).trim()).filter(Boolean);if(a.length&&famKey(a[0])===key)a.shift();return a}
 const rank={};let total=0,maxSp=1;
 const phrase=p=>String(p.sample||p.sample_phrase||p.greeting||'').replace(/\s*\(.*?\)\s*/g,'').trim();
 const isExtinct=p=>{const v=String(p.vitality||p.status||(rows(p).find(r=>/vitality|status/i.test(r[0]))||[0,''])[1]);return /extinct/i.test(v)&&!/not extinct/i.test(v)};

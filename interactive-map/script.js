@@ -115,7 +115,7 @@ function blobLatLngs(center, meters, seed) {
 }
 
 const bounds = [[-90, -180], [90, 180]];
-const map = L.map('map', { maxBounds: bounds, maxBoundsViscosity: 1.0, minZoom: 2 }).setView([20, 0], 2);
+const map = L.map('map', { maxBounds: bounds, maxBoundsViscosity: 1.0, minZoom: 2, zoomSnap: 0.5, zoomDelta: 0.5 }).setView([20, 0], 2);
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '&copy; OpenStreetMap contributors',
@@ -408,19 +408,19 @@ fetch('data/languages.geojson')
 
         // Fit the name to the blob: try one line, then every two-line split, keep the biggest
         let lines = [name];
-        let fs = Math.min((px * 0.7) / (name.length * CHAR_W), px * 0.26);
+        let fs = Math.min((px * 0.95) / (name.length * CHAR_W), px * 0.3);
         const words = name.split(' ');
         for (let i = 1; i < words.length; i++) {
           const a = words.slice(0, i).join(' ');
           const b = words.slice(i).join(' ');
-          const f = Math.min((px * 0.7) / (Math.max(a.length, b.length) * CHAR_W), px * 0.2);
+          const f = Math.min((px * 0.95) / (Math.max(a.length, b.length) * CHAR_W), px * 0.24);
           if (f > fs * 1.15) { fs = f; lines = [a, b]; }
         }
         fs = Math.min(fs, 28);
 
         const active = activeLanguage === rec.lang;
-        if (!active && fs < 11) { rec.svgText.style.display = 'none'; rec.plate.style.display = 'none'; return; }
-        if (active) fs = Math.max(fs, 14);
+        if (!active && fs < 8.5) { rec.svgText.style.display = 'none'; rec.plate.style.display = 'none'; return; }
+        fs = Math.max(fs, active ? 14 : 11);
 
         const pt = map.latLngToLayerPoint(rec.latlng);
         rec.svgText.style.display = '';
@@ -442,7 +442,7 @@ fetch('data/languages.geojson')
         rec.plate.style.display = '';
       });
     }
-    map.on('viewreset moveend zoomend', syncSvgLabels);
+    map.on('viewreset moveend zoom zoomend', syncSvgLabels);
     syncSvgLabels();
 
     // 3. Click the map background to reset

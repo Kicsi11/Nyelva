@@ -53,6 +53,14 @@ button:hover,.btn:hover{background:var(--teal)}
 #cnative{color:var(--muted);margin:0 0 6px}#cspk{font:700 .95rem var(--display);margin:0 0 10px}
 dl{margin:0 0 14px;border-top:1px solid var(--border);padding-top:10px;font-size:.93rem}
 dl div{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}dt{color:var(--muted)}dd{margin:0;font-weight:600;text-align:right}
+svg{-webkit-tap-highlight-color:transparent}
+.sample{background:#D3E7E3;border-left:4px solid var(--teal);padding:8px 12px;margin-bottom:12px}
+.sample span{font:500 .8rem var(--display);color:var(--muted)}.sample p{margin:2px 0 0;font-size:1.2rem;line-height:1.35}
+.meter{margin-bottom:14px}.ml{display:flex;justify-content:space-between;font:700 .9rem var(--display);margin-bottom:6px}
+.ml #cspk{margin:0}.ml #crank{color:var(--muted);font-weight:500}
+.mt{height:8px;background:var(--border);border-radius:2px;overflow:hidden}.mt i{display:block;height:100%;width:0;transition:width .45s ease-out}
+.pill{font:500 .85rem var(--display);padding:1px 9px;border-radius:3px;background:#D3E7E3;color:#1B5651}.pill.end{background:#F6D9D4;color:#8A2A1B}.pill.vul{background:#FBE8C4;color:#7A4D05}
+.zoom{position:fixed;top:64px;right:12px;z-index:9;display:flex;flex-direction:column;gap:6px}.zoom button{width:38px;height:38px;padding:0;font-size:1.4rem;line-height:1}
 @media(max-width:640px){.bar b{display:none}.bar input{width:34vw}.note{display:none}.card{left:12px;right:12px;width:auto;bottom:12px;max-height:55vh}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
 </style>
@@ -62,6 +70,8 @@ dl div{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}dt{
 <input id="q" list="names" placeholder="Find a language" aria-label="Find a language"><datalist id="names"></datalist></nav>
 
 <svg id="sv" aria-label="Forest of language families"><g id="world"><g id="art"></g><g id="lab"></g></g></svg>
+
+<div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">&minus;</button></div>
 
 <aside class="note" id="note">
 <h1>The language forest</h1>
@@ -74,7 +84,10 @@ dl div{display:flex;justify-content:space-between;gap:12px;margin-bottom:6px}dt{
 <div id="cbar"></div>
 <div class="cbody">
 <div class="chead"><span id="cfam"></span><button id="cclose" type="button" aria-label="Close">&times;</button></div>
-<h2 id="ctitle"></h2><p id="cnative"></p><p id="cspk"></p><dl id="crows"></dl>
+<h2 id="ctitle"></h2><p id="cnative"></p>
+<div class="sample hidden" id="csample"><span>Greeting</span><p id="csamp"></p></div>
+<div class="meter"><div class="ml"><span id="cspk"></span><span id="crank"></span></div><div class="mt"><i id="cfill"></i></div></div>
+<dl id="crows"></dl>
 <a class="btn" id="cmap" href="#">Show on map</a>
 </div>
 </section>
@@ -90,6 +103,9 @@ function speakers(p){if(typeof p.speakers==='number')return p.speakers;const m=(
 const fmt=n=>n>=1e9?(n/1e9).toFixed(1).replace(/\.0$/,'')+'B speakers':n>=1e6?(n/1e6).toFixed(1).replace(/\.0$/,'')+'M speakers':n>=1e3?Math.round(n/1e3)+'k speakers':n+' speakers';
 const rows=p=>(p.description||'').split(/<br\s*\/?>/i).map(l=>l.replace(/<[^>]*>/g,'').trim()).filter(l=>l.includes(':')).map(l=>[l.slice(0,l.indexOf(':')).trim(),l.slice(l.indexOf(':')+1).trim()]).filter(r=>r[1]&&!/speakers/i.test(r[0]));
 function ancestry(p,key){const r=rows(p).find(x=>/ancestry/i.test(x[0]));if(!r)return[];const a=r[1].split(/\s*(?:>|→|›|»|\/|,|;)\s*/).map(s=>s.trim()).filter(Boolean);if(a.length&&famKey(a[0])===key)a.shift();return a}
+const rank={};let total=0,maxSp=1;
+const phrase=p=>String(p.sample||p.sample_phrase||p.greeting||'').replace(/\s*\(.*?\)\s*/g,'').trim();
+const isExtinct=p=>{const v=String(p.vitality||p.status||(rows(p).find(r=>/vitality|status/i.test(r[0]))||[0,''])[1]);return /extinct/i.test(v)&&!/not extinct/i.test(v)};
 const rad=s=>Math.max(4,Math.min(17,2.4*(Math.log10(Math.max(s,1))-1.8)));
 const leafD=(r,R)=>{const j=()=>(R()-.5)*r*.25;return`M0,${-r} C${r*.95+j()},${-r*.5} ${r*.95+j()},${r*.5} 0,${r} C${-r*.95+j()},${r*.5} ${-r*.95+j()},${-r*.5} 0,${-r}Z`};
 const wob=(x1,y1,x2,y2,R,a)=>{const mx=(x1+x2)/2+(R()-.5)*a,my=(y1+y2)/2+(R()-.5)*a;return`M${x1},${y1} Q${mx},${my} ${x2},${y2}`};
@@ -97,65 +113,91 @@ const wob=(x1,y1,x2,y2,R,a)=>{const mx=(x1+x2)/2+(R()-.5)*a,my=(y1+y2)/2+(R()-.5
 let T={x:0,y:0,k:1},moved=false,sel=null,view=null;const labs=[],leaves={};
 const world=$('world'),sv=$('sv');
 const apply=()=>{world.setAttribute('transform',`translate(${T.x},${T.y}) scale(${T.k})`);labels()};
-function labels(){const k=T.k;labs.forEach(l=>{let show,fs=11/k,y=l.y;
- if(l.t==='g'){fs=Math.max(26,17/k);show=true}
- else if(l.t==='t'){fs=Math.min(30,14/k);show=k*l.s>.9}
+function labels(){const k=T.k,vw=innerWidth;labs.forEach(l=>{let show,fs=11/k,y=l.y;
+ if(l.t==='g'){fs=Math.max(26,17/k);show=l.gw*k<vw*.6}
+ else if(l.t==='t'){fs=Math.min(30,14/k);show=l.gw*k>=vw*.6}
  else if(l.t==='bl'){l.e.style.display=k*l.s>1.3?'':'none';return}
  else{show=l.r*l.s*k>=10||k*l.s>=3;y=l.y+l.r*l.s+12/k}
  l.e.style.display=show?'':'none';if(show){l.e.setAttribute('font-size',fs);l.e.setAttribute('y',y)}})}
-function fly(x,y,k,dx=0){const vw=innerWidth,vh=innerHeight,a={...T},b={k,x:vw/2+dx-x*k,y:vh/2-y*k},t0=performance.now();
+function fly(x,y,k,dx=0,dy=0){const vw=innerWidth,vh=innerHeight,a={...T},b={k,x:vw/2+dx-x*k,y:vh/2+dy-y*k},t0=performance.now();
  (function f(n){const u=Math.min(1,(n-t0)/800),e=1-Math.pow(1-u,3);T={x:a.x+(b.x-a.x)*e,y:a.y+(b.y-a.y)*e,k:a.k+(b.k-a.k)*e};apply();if(u<1)requestAnimationFrame(f)})(t0)}
 function fit(){const vw=innerWidth,vh=innerHeight,k=Math.min(vw*.94/view.w,(vh-130)/view.h);T={k,x:(vw-view.w*k)/2-view.x*k,y:52+(vh-52-view.h*k)/2-view.y*k};apply()}
 
 fetch('../interactive-map/data/languages.geojson').then(r=>r.json()).then(data=>{
  const cm=colorMap(data.features),fams=new Map();
- data.features.filter(f=>f.properties.kind==='point').forEach(f=>{const p=f.properties,key=famKey(p.family);
+ const pointsAll=data.features.filter(f=>f.properties.kind==='point'),isos=[];
+ pointsAll.map(f=>f.properties).sort((a,b)=>speakers(b)-speakers(a)).forEach((p,i)=>{rank[p.language]=i+1;if(!i)maxSp=Math.max(1,speakers(p))});
+ total=pointsAll.length;
+ pointsAll.forEach(f=>{const p=f.properties,key=famKey(p.family),sp=speakers(p),ext=isExtinct(p),col=p.color||cm[key];
+  if(/isolate/.test(key)){isos.push({name:p.language,p,sp,color:col,ext,fam:{name:'Isolate',color:cm[key]}});return}
   if(!fams.has(key))fams.set(key,{name:(p.family||'Other').replace(/\s*languages?$/i,''),color:cm[key],groups:new Map(),total:0});
-  const F=fams.get(key),path=ancestry(p,key),g=/isolate/.test(key)?p.language.replace(/\s*\(.*?\)\s*/g,''):(path[0]||'Other'),s=path[1]||g,sp=speakers(p);
+  const F=fams.get(key),path=ancestry(p,key),g=path[0]||'Other',s=path[1]||g;
   if(!F.groups.has(g))F.groups.set(g,new Map());const G=F.groups.get(g);if(!G.has(s))G.set(s,[]);
-  G.get(s).push({name:p.language,p,sp,color:p.color||cm[key],path,fam:F});F.total+=sp});
+  G.get(s).push({name:p.language,p,sp,color:col,ext,path,fam:F});F.total+=sp});
  const art=$('art'),lab=$('lab');
  const hit=(a,b,m)=>!(b.x-b.l>=a.x+a.r+m||b.x+b.r<=a.x-a.l-m||b.y-b.u>=a.y+a.d+m||b.y+b.d<=a.y-a.u-m);
- // spiral outwards from the middle until the item fits without overlapping anything already placed
  const place=(items,m,asp)=>{const done=[];items.forEach(it=>{if(!done.length){it.x=it.y=0;done.push(it);return}
   for(let rad=10;;rad+=12){const n=Math.max(8,Math.round(rad/9));for(let j=0;j<n;j++){const a=j/n*6.2832+rad*.37;it.x=Math.cos(a)*rad;it.y=Math.sin(a)*rad*asp;
    if(!done.some(q=>hit(q,it,m))){done.push(it);return}}}})};
  const blob=(cx,cy,a,b,R)=>{const n=24,p=[];for(let i=0;i<n;i++){const t=i/n*6.2832,k=1+(R()-.5)*.18;p.push([cx+Math.cos(t)*a*k,cy+Math.sin(t)*b*k])}
   const m=(i,j)=>[(p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2];let d=`M${m(n-1,0)}`;for(let i=0;i<n;i++)d+=` Q${p[i]} ${m(i,(i+1)%n)}`;return d+'Z'};
+ const nm=l=>l.name.replace(/\s*\(.*?\)\s*/g,'');
 
- // 1. lay out every tree inside its grove, then every grove inside the forest
+ // 1. lay out every tree inside its grove (extinct languages become fallen leaves), then everything in the forest
  const groves=[...fams.values()].sort((a,b)=>b.total-a.total).map(F=>{
   const s=Math.max(.5,Math.min(1.4,.5+.17*Math.log10(F.total/1e5))),trees=[];
-  F.groups.forEach((G,gn)=>{const R=rng(gn+F.name),acc={'-1':0,'1':0};
-   const bs=[...G].map(([bn,ls])=>{ls.sort((a,b)=>b.sp-a.sp);let d=bn.length*5+26,mr=0;
-    const pts=ls.map(l=>{const r=rad(l.sp);mr=Math.max(mr,r);const o={l,r,d:d+r};d+=r*1.3+5;return o});
+  F.groups.forEach((G,gn)=>{const R=rng(gn+F.name),acc={'-1':0,'1':0},fallen=[];
+   const bs=[...G].map(([bn,ls])=>{ls.sort((a,b)=>b.sp-a.sp);fallen.push(...ls.filter(l=>l.ext));let d=bn.length*5+26,mr=0;
+    const pts=ls.filter(l=>!l.ext).map(l=>{const r=rad(l.sp);mr=Math.max(mr,r);const o={l,r,d:d+r};d+=r*1.3+5;return o});
     return{bn,pts,len:d+14,mr,th:(24+R()*12)*Math.PI/180}}).sort((a,b)=>b.len-a.len);
    let L=24,Rt=24;
    bs.forEach(b=>{b.side=acc[-1]<=acc[1]?-1:1;b.y=-(44+acc[b.side]);acc[b.side]+=Math.sin(b.th)*b.len+b.mr*2+12;
     const w=Math.cos(b.th)*b.len+b.mr;if(b.side<0)L=Math.max(L,w);else Rt=Math.max(Rt,w)});
-   trees.push({gn,bs,H:60+Math.max(acc[-1],acc[1]),L,w:L+Rt+30,R})});
-  trees.forEach(t=>{t.l=t.L+6;t.r=t.w-t.L-24;t.u=70;t.d=16});
+   trees.push({gn,bs,fallen,H:60+Math.max(acc[-1],acc[1]),L,w:L+Rt+30,R})});
+  trees.forEach(t=>{t.per=Math.max(3,Math.floor((t.w-10)/30));t.rows=Math.ceil(t.fallen.length/t.per);t.l=t.L+6;t.r=t.w-t.L-24;t.u=70;t.d=18+t.rows*18});
   trees.sort((a,b)=>b.w*b.H-a.w*a.H);place(trees,8,.5);
   const x0=Math.min(...trees.map(t=>t.x-t.l)),x1=Math.max(...trees.map(t=>t.x+t.r)),y0=Math.min(...trees.map(t=>t.y)),y1=Math.max(...trees.map(t=>t.y));
-  return{F,s,trees,x0,x1,y0,y1,l:-x0*s,r:x1*s,u:Math.max(...trees.map(t=>t.H*.55-t.y))*s,d:(y1+34)*s}});
- place(groves,90,.6);
+  return{kind:'grove',F,s,trees,x0,x1,y0,y1,l:-x0*s,r:x1*s,u:Math.max(...trees.map(t=>t.H*.55-t.y))*s,d:(y1+80)*s}});
+ // isolates: no grove, no group, just one lone sapling each
+ const wild=isos.sort((a,b)=>b.sp-a.sp).map(l=>{const r=rad(l.sp)*1.4,H=l.ext?0:56+r*2.2;return{kind:'iso',lang:l,ir:r,H,l:r+12,r:r+12,u:H*.5+r,d:22}});
+ const world=[...groves,...wild];place(world,80,.6);
 
- // 2. draw back to front so nearer groves and trees overlap the ones behind
+ // 2. draw back to front
  let ti=0,minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
- groves.sort((a,b)=>a.y-b.y).forEach(g=>{const F=g.F,s=g.s,gx=g.x,gy=g.y,R0=rng(F.name);
-  minX=Math.min(minX,gx-g.l);maxX=Math.max(maxX,gx+g.r);minY=Math.min(minY,gy-g.u*1.8);maxY=Math.max(maxY,gy+g.d+70);
+ const drawIso=g=>{const l=g.lang,R=rng(l.name),r=g.ir,d=Math.min(2.2,ti++*.03),tg=el('g',{transform:`translate(${g.x},${g.y})`},art);
+  el('path',{d:wob(-18,3,18,3,R,5),stroke:INK,'stroke-width':1.2,'stroke-opacity':.5,fill:'none','stroke-linecap':'round'},tg);
+  let lg,ay;
+  if(l.ext){el('path',{d:'M-5,4 L-4,-10 L4,-10 L5,4Z',fill:BARK,stroke:INK,'stroke-width':1},tg);
+   lg=el('g',{transform:`translate(${Math.round((R()-.5)*30)+22},8) rotate(${Math.round(R()*360)}) scale(1,.55)`},tg);ay=g.y+8}
+  else{const gr=el('g',{class:'grow',style:`transform-origin:0 0;animation-delay:${d}s`},tg),h=g.H;
+   el('path',{d:`M0,4 C${(R()-.5)*14},${-h*.4} ${(R()-.5)*14},${-h*.7} 0,${-h}`,stroke:BARK,'stroke-width':2.4,fill:'none','stroke-linecap':'round'},gr);
+   lg=el('g',{transform:`translate(0,${-h-r*.9}) rotate(${Math.round((R()-.5)*16)})`},gr);ay=g.y-h-r*.9}
+  const lf=el('path',{d:leafD(r,R),fill:l.color,'fill-opacity':l.ext?.5:.9,stroke:INK,'stroke-width':1.4,'stroke-dasharray':l.ext?'3 2':'',class:'leaf'},lg);
+  lf.style.animationDelay=(d+.7)+'s';el('title',{},lf).textContent=nm(l)+', '+fmt(l.sp);
+  const ax=g.x+(l.ext?22:0),ll=el('text',{x:ax,y:ay,'text-anchor':'middle'},lab);ll.textContent=nm(l);
+  labs.push({e:ll,t:'l',s:1,r:r,y:ay});leaves[l.name]={l,ax,ay,lg,r:r,s:1};lf.addEventListener('click',()=>{if(!moved)select(l.name)})};
+ world.forEach(g=>{minX=Math.min(minX,g.x-g.l);maxX=Math.max(maxX,g.x+g.r);minY=Math.min(minY,g.y-g.u*1.8);maxY=Math.max(maxY,g.y+g.d+70)});
+ world.sort((a,b)=>a.y-b.y).forEach(g=>{if(g.kind==='iso')return drawIso(g);
+  const F=g.F,s=g.s,gx=g.x,gy=g.y,R0=rng(F.name);
   g.cx=gx+(g.x0+g.x1)/2*s;g.w=g.l+g.r;g.h=g.u+g.d;g.cy=gy+(g.d-g.u)/2;
   const grove=el('g',{transform:`translate(${gx},${gy}) scale(${s})`},art),mx=(g.x0+g.x1)/2,my=(g.y0+g.y1)/2;
   el('path',{d:blob(mx,my,(g.x1-g.x0)/2+36,(g.y1-g.y0)/2+40,R0),fill:F.color,'fill-opacity':.13,stroke:INK,'stroke-opacity':.4,'stroke-width':1.6,'stroke-dasharray':'7 5'},grove);
-  const ly0=gy+(g.y1+44)*s,gl=el('text',{x:g.cx,y:ly0,'text-anchor':'middle',class:'g'},lab);gl.textContent=F.name;gl.style.fill=F.color;
-  gl.addEventListener('click',()=>{if(!moved)fly(g.cx,g.cy,Math.min(innerWidth*.85/g.w,innerHeight*.7/g.h))});labs.push({e:gl,t:'g',s,y:ly0});
+  const ly0=gy+(g.y1+60)*s,gl=el('text',{x:g.cx,y:ly0,'text-anchor':'middle',class:'g'},lab);gl.textContent=F.name;gl.style.fill=F.color;
+  gl.addEventListener('click',()=>{if(!moved)fly(g.cx,g.cy,Math.min(innerWidth*.85/g.w,innerHeight*.7/g.h))});labs.push({e:gl,t:'g',s,y:ly0,gw:g.w});
   g.trees.sort((a,b)=>a.y-b.y).forEach(t=>{const R=t.R,d=Math.min(2.2,ti++*.03);
    const tg=el('g',{transform:`translate(${t.x},${t.y})`},grove),gr=el('g',{class:'grow',style:`transform-origin:0 0;animation-delay:${d}s`},tg);
    const tw=3+t.H/45,gw2=14+t.H/18;
    el('path',{d:wob(-gw2,4,gw2,4,R,6),stroke:INK,'stroke-width':1.2,'stroke-opacity':.5,fill:'none','stroke-linecap':'round'},tg);
    el('path',{d:wob(0,4,2,-t.H,R,8),stroke:BARK,'stroke-width':tw,fill:'none','stroke-linecap':'round'},gr);
    el('path',{d:wob(tw/3,2,tw/3+2,-t.H+8,R,6),stroke:INK,'stroke-width':.8,'stroke-opacity':.55,fill:'none'},gr);
-   const ty=gy+(t.y+26)*s,tl=el('text',{x:gx+t.x*s,y:ty,'text-anchor':'middle'},lab);tl.textContent=t.gn;labs.push({e:tl,t:'t',s,y:ty});
+   // extinct languages: leaves that have fallen to the ground under the tree
+   t.fallen.forEach((l,i)=>{const r=Math.max(4,rad(l.sp)*.8),px=((i%t.per)-(Math.min(t.per,t.fallen.length)-1)/2)*30+(R()-.5)*8,py=16+Math.floor(i/t.per)*18+(R()-.5)*4,
+     lg=el('g',{transform:`translate(${px},${py}) rotate(${Math.round(R()*360)}) scale(1,.55)`},tg),
+     lf=el('path',{d:leafD(r,R),fill:l.color,'fill-opacity':.45,stroke:INK,'stroke-width':1.1,'stroke-dasharray':'3 2',class:'leaf'},lg);
+    lf.style.animationDelay=(d+1)+'s';el('title',{},lf).textContent=nm(l)+' (extinct)';
+    const ax=gx+(t.x+px)*s,ay=gy+(t.y+py)*s,ll=el('text',{x:ax,y:ay,'text-anchor':'middle'},lab);ll.textContent=nm(l);
+    labs.push({e:ll,t:'l',s,r,y:ay});leaves[l.name]={l,ax,ay,lg,r,s};lf.addEventListener('click',()=>{if(!moved)select(l.name)})});
+   const ty=gy+(t.y+32+t.rows*18)*s,tl=el('text',{x:gx+t.x*s,y:ty,'text-anchor':'middle'},lab);tl.textContent=t.gn;labs.push({e:tl,t:'t',s,y:ty,gw:g.w});
    t.bs.forEach(b=>{const u=[b.side*Math.cos(b.th),-Math.sin(b.th)],P=q=>[u[0]*q,b.y+u[1]*q],e=P(b.len),
      bg=el('g',{class:'sway',style:`transform-origin:0 ${b.y}px;animation-delay:${-R()*5}s;animation-duration:${5+R()*3}s`},gr);
     el('path',{d:wob(0,b.y+6,e[0],e[1],R,10),stroke:BARK,'stroke-width':2.6,fill:'none','stroke-linecap':'round'},bg);
@@ -166,8 +208,8 @@ fetch('../interactive-map/data/languages.geojson').then(r=>r.json()).then(data=>
      el('path',{d:`M${p[0]},${p[1]} L${lx},${ly}`,stroke:BARK,'stroke-width':1.3},bg);
      const lg=el('g',{transform:`translate(${lx},${ly}) rotate(${Math.round(Math.atan2(v[0],-v[1])*180/Math.PI)})`},bg),
       lf=el('path',{d:leafD(o.r,R),fill:l.color,'fill-opacity':.85,stroke:INK,'stroke-width':1.2,class:'leaf'},lg);
-     lf.style.animationDelay=(d+.7+i*.02)+'s';el('title',{},lf).textContent=l.name.replace(/\s*\(.*?\)\s*/g,'')+', '+fmt(l.sp);
-     const ax=gx+(t.x+lx)*s,ay=gy+(t.y+ly)*s,ll=el('text',{x:ax,y:ay,'text-anchor':'middle'},lab);ll.textContent=l.name.replace(/\s*\(.*?\)\s*/g,'');
+     lf.style.animationDelay=(d+.7+i*.02)+'s';el('title',{},lf).textContent=nm(l)+', '+fmt(l.sp);
+     const ax=gx+(t.x+lx)*s,ay=gy+(t.y+ly)*s,ll=el('text',{x:ax,y:ay,'text-anchor':'middle'},lab);ll.textContent=nm(l);
      labs.push({e:ll,t:'l',s,r:o.r,y:ay});leaves[l.name]={l,ax,ay,lg,r:o.r,s};
      lf.addEventListener('click',()=>{if(!moved)select(l.name)});
     });
@@ -183,22 +225,43 @@ function select(name){const o=leaves[name];if(!o)return;const L=o.l,p=L.p,c=L.co
  document.querySelectorAll('.ring').forEach(r=>r.remove());el('circle',{r:o.r+5,class:'ring'},o.lg);
  $('cbar').style.background=c;const f=$('cfam');f.textContent=L.fam.name;f.style.color=c;
  $('ctitle').textContent=name.replace(/\s*\(.*?\)\s*/g,'');$('cnative').textContent=(name.match(/\((.*?)\)/)||[])[1]||'';
- $('cspk').textContent=fmt(L.sp);
- const dl=$('crows');dl.innerHTML='';rows(p).forEach(([a,b])=>{const d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=a;v.textContent=b;d.append(t,v);dl.appendChild(d)});
+ $('cspk').textContent=fmt(L.sp);$('crank').textContent=rank[name]?'Rank '+rank[name]+' of '+total:'';
+ const fl=$('cfill');fl.style.background=c;fl.style.width='0%';requestAnimationFrame(()=>fl.style.width=Math.max(6,Math.round(Math.pow(L.sp/maxSp,.32)*100))+'%');
+ const gt=phrase(p),sb=$('csample');if(gt){sb.style.borderLeftColor=c;$('csamp').textContent=gt;sb.classList.remove('hidden')}else sb.classList.add('hidden');
+ const dl=$('crows');dl.innerHTML='';const rs=rows(p);if(!rs.some(r=>/vitality|status/i.test(r[0])))rs.push(['Vitality',String(p.vitality||p.status||'Safe / Vigorous')]);
+ rs.forEach(([a,b])=>{const d=document.createElement('div'),t=document.createElement('dt'),v=document.createElement('dd');t.textContent=/ancestry/i.test(a)?'Ancestry':a;
+  if(/vitality|status/i.test(a)){const pl=document.createElement('span');pl.className='pill'+(/endangered|extinct|critically|severely|moribund/i.test(b)?' end':/vulnerable|threatened|declining/i.test(b)?' vul':'');pl.textContent=b;v.appendChild(pl)}else v.textContent=b;
+  d.append(t,v);dl.appendChild(d)});
  $('cmap').href='../interactive-map/index.html#'+encodeURIComponent(name);
  $('card').classList.remove('hidden');history.replaceState(null,'','#'+encodeURIComponent(name));
- fly(o.ax,o.ay,Math.max(T.k,Math.min(5,3.2/o.s)),innerWidth>800?-150:0)}
+ fly(o.ax,o.ay,Math.max(T.k,Math.min(5,3.2/o.s)),innerWidth>800?-150:0,innerWidth>800?0:-innerHeight*.18)}
 function jump(){const n=decodeURIComponent(location.hash.slice(1));if(n)select(n)}
 addEventListener('hashchange',jump);
 $('cclose').onclick=()=>{$('card').classList.add('hidden');document.querySelectorAll('.ring').forEach(r=>r.remove());history.replaceState(null,'',location.pathname)};
 $('nclose').onclick=()=>$('note').remove();sv.addEventListener('dblclick',()=>view&&fit());
 $('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase(),n=Object.keys(leaves).find(k=>k.toLowerCase()===v)||Object.keys(leaves).find(k=>k.toLowerCase().includes(v));if(n)select(n)});
 
-let drag=null;
-sv.addEventListener('pointerdown',e=>{drag={x:e.clientX,y:e.clientY,tx:T.x,ty:T.y};moved=false});
-addEventListener('pointermove',e=>{if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;if(Math.abs(dx)+Math.abs(dy)>5){moved=true;sv.classList.add('drag')}if(moved){T.x=drag.tx+dx;T.y=drag.ty+dy;apply()}});
-addEventListener('pointerup',()=>{drag=null;sv.classList.remove('drag');setTimeout(()=>moved=false,0)});
-sv.addEventListener('wheel',e=>{e.preventDefault();const k=Math.max(.04,Math.min(7,T.k*Math.exp(-e.deltaY*.0015)));T.x=e.clientX-(e.clientX-T.x)*k/T.k;T.y=e.clientY-(e.clientY-T.y)*k/T.k;T.k=k;apply()},{passive:false});
+const ptrs=new Map();let drag=null,pin=null,lastTap=0;
+const zoomAt=(cx,cy,k2)=>{k2=Math.max(.04,Math.min(7,k2));T.x=cx-(cx-T.x)*k2/T.k;T.y=cy-(cy-T.y)*k2/T.k;T.k=k2;apply()};
+sv.addEventListener('pointerdown',e=>{ptrs.set(e.pointerId,[e.clientX,e.clientY]);moved=false;
+ if(ptrs.size===2){const[a,b]=[...ptrs.values()];pin={d:Math.hypot(a[0]-b[0],a[1]-b[1])||1,k:T.k,mx:(a[0]+b[0])/2,my:(a[1]+b[1])/2,x:T.x,y:T.y};drag=null;moved=true}
+ else if(ptrs.size===1)drag={x:e.clientX,y:e.clientY,tx:T.x,ty:T.y}});
+addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId))return;ptrs.set(e.pointerId,[e.clientX,e.clientY]);
+ if(pin&&ptrs.size>=2){const[a,b]=[...ptrs.values()],mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2,k2=Math.max(.04,Math.min(7,pin.k*Math.hypot(a[0]-b[0],a[1]-b[1])/pin.d));
+  T.k=k2;T.x=mx-(pin.mx-pin.x)*k2/pin.k;T.y=my-(pin.my-pin.y)*k2/pin.k;apply();return}
+ if(!drag)return;const dx=e.clientX-drag.x,dy=e.clientY-drag.y;
+ if(!moved&&Math.abs(dx)+Math.abs(dy)>(e.pointerType==='touch'?12:5)){moved=true;sv.classList.add('drag')}
+ if(moved){T.x=drag.tx+dx;T.y=drag.ty+dy;apply()}});
+const up=e=>{if(!ptrs.delete(e.pointerId))return;
+ if(ptrs.size<2)pin=null;
+ if(ptrs.size===1){const[q]=[...ptrs.values()];drag={x:q[0],y:q[1],tx:T.x,ty:T.y}}
+ else if(!ptrs.size){
+  if(!moved&&e.pointerType==='touch'&&e.target===sv){const n=Date.now();if(n-lastTap<320&&view)fit();lastTap=n}
+  drag=null;sv.classList.remove('drag');setTimeout(()=>moved=false,0)}};
+addEventListener('pointerup',up);addEventListener('pointercancel',up);
+sv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,T.k*Math.exp(-e.deltaY*.0015))},{passive:false});
+$('zin').onclick=()=>zoomAt(innerWidth/2,innerHeight/2,T.k*1.5);
+$('zout').onclick=()=>zoomAt(innerWidth/2,innerHeight/2,T.k/1.5);
 </script>
 </body>
 </html>

@@ -115,7 +115,7 @@ function blobLatLngs(center, meters, seed) {
 }
 
 const bounds = [[-90, -180], [90, 180]];
-const map = L.map('map', { maxBounds: bounds, maxBoundsViscosity: 1.0, minZoom: 2, zoomSnap: 0.5, zoomDelta: 0.5 }).setView([20, 0], 2);
+const map = L.map('map', { maxBounds: bounds, maxBoundsViscosity: 1.0, minZoom: 2, zoomSnap: 0.5, zoomDelta: 0.5, renderer: L.svg({ padding: 0.6 }) }).setView([20, 0], 2);
 
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   attribution: '&copy; OpenStreetMap contributors',
@@ -389,6 +389,16 @@ fetch('data/languages.geojson')
       const zoom = map.getZoom();
       const CHAR_W = 0.44; // average glyph width in em for the hand-lettered font
 
+      // moves a label's lines to a point without rebuilding them
+      function placeText(rec, x, y) {
+        const fs = parseFloat(rec.svgText.style.fontSize);
+        const n = rec.svgText.childNodes.length;
+        rec.svgText.childNodes.forEach((t, i) => {
+          t.setAttribute('x', x);
+          t.setAttribute('y', y + (i - (n - 1) / 2) * fs * 0.95 + fs * 0.3);
+        });
+      }
+
       circleRecords.forEach(rec => {
         if (!rec.svgText) {
           rec.name = rec.lang.replace(/\s*\(.*?\)\s*/g, '').trim();
@@ -408,41 +418,46 @@ fetch('data/languages.geojson')
 
         // Fit the name to the blob: try one line, then every two-line split, keep the biggest
         let lines = [name];
-        let fs = Math.min((px * 0.95) / (name.length * CHAR_W), px * 0.3);
+        let fs = Math.min((px * 1.1) / (name.length * CHAR_W), px * 0.3);
         const words = name.split(' ');
         for (let i = 1; i < words.length; i++) {
           const a = words.slice(0, i).join(' ');
           const b = words.slice(i).join(' ');
-          const f = Math.min((px * 0.95) / (Math.max(a.length, b.length) * CHAR_W), px * 0.24);
+          const f = Math.min((px * 1.1) / (Math.max(a.length, b.length) * CHAR_W), px * 0.24);
           if (f > fs * 1.15) { fs = f; lines = [a, b]; }
         }
         fs = Math.min(fs, 28);
 
         const active = activeLanguage === rec.lang;
-        if (!active && fs < 8.5) { rec.svgText.style.display = 'none'; rec.plate.style.display = 'none'; return; }
-        fs = Math.max(fs, active ? 14 : 11);
+        if (!active && fs < 6.5) { rec.svgText.style.display = 'none'; rec.plate.style.display = 'none'; return; }
+        fs = Math.round(Math.max(fs, active ? 14 : 10.5) * 2) / 2;
 
         const pt = map.latLngToLayerPoint(rec.latlng);
+        const key = lines.join('|') + '@' + fs;
         rec.svgText.style.display = '';
-        rec.svgText.style.fontSize = fs + 'px';
-        rec.svgText.textContent = '';
-        lines.forEach((ln, i) => {
-          const t = document.createElementNS(svgNS, 'tspan');
-          t.setAttribute('x', pt.x);
-          t.setAttribute('y', pt.y + (i - (lines.length - 1) / 2) * fs * 0.95 + fs * 0.3);
-          t.textContent = ln;
-          rec.svgText.appendChild(t);
-        });
-        // paper plate behind the lettering so it stays readable over the hatching
-        const bb = rec.svgText.getBBox();
-        rec.plate.setAttribute('x', bb.x - 6);
-        rec.plate.setAttribute('y', bb.y - 1);
-        rec.plate.setAttribute('width', bb.width + 12);
-        rec.plate.setAttribute('height', bb.height + 2);
+        if (rec.key !== key) {
+          // only rebuild the lettering when the wording or size actually changes
+          rec.key = key;
+          rec.svgText.style.fontSize = fs + 'px';
+          rec.svgText.textContent = '';
+          lines.forEach(ln => {
+            const t = document.createElementNS(svgNS, 'tspan');
+            t.textContent = ln;
+            rec.svgText.appendChild(t);
+          });
+          placeText(rec, 0, 0);
+          const bb = rec.svgText.getBBox();
+          rec.off = { x: bb.x - 6, y: bb.y - 1 };
+          rec.plate.setAttribute('width', bb.width + 12);
+          rec.plate.setAttribute('height', bb.height + 2);
+        }
+        placeText(rec, pt.x, pt.y);
+        rec.plate.setAttribute('x', pt.x + rec.off.x);
+        rec.plate.setAttribute('y', pt.y + rec.off.y);
         rec.plate.style.display = '';
       });
     }
-    map.on('viewreset moveend zoom zoomend', syncSvgLabels);
+    map.on('viewreset moveend zoomend', syncSvgLabels);
     syncSvgLabels();
 
     // 3. Click the map background to reset

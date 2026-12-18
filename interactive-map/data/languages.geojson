@@ -28,12 +28,29 @@
     "radius": 95,
     "vitality": "Institutional",
     "sample": "Dia dhuit, conas atá tú?",
-    "tree": "Indo-European > Germanic > West Germanic",
-    "description": "Ancestry: West Germanic<br>Speakers: ~115k<br>Script: Latin"
+    "tree": "Indo-European > Celtic > Goidelic",
+    "description": "Ancestry: Goidelic<br>Speakers: ~115k<br>Script: Latin"
   },
   "geometry": {
     "type": "Point",
     "coordinates": [-7.791582, 53.278509]
+  }
+},
+{
+  "type": "Feature",
+  "properties": {
+    "language": "Welsh (Cymraeg)",
+    "family": "Indo-European",
+    "kind": "point",
+    "color": "#194280",
+    "vitality": "Institutional",
+    "sample": "Helo, sut ydych chi?",
+    "tree": "Indo-European > Celtic > Goidelic",
+    "description": "Ancestry: Goidelic<br>Speakers: ~538k<br>Script: Latin"
+  },
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-3.439608, 52.206264]
   }
 },
     {

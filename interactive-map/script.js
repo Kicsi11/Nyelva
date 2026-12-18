@@ -94,7 +94,7 @@ function buildDetailRows(props) {
   return rows;
 }
 
-// Hand-drawn blob: a wobbly outline that is the same every time for a given language
+
 function seeded(str) {
   let h = 2166136261;
   for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
@@ -122,7 +122,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19
 }).addTo(map);
 
-// Hatched fills: one diagonal-line pattern per family color, so the shapes look pen-and-ink
+
 const svgR = map.getRenderer({ options: {} });
 const NS = 'http://www.w3.org/2000/svg';
 const hatchDefs = document.createElementNS(NS, 'defs');
@@ -316,7 +316,7 @@ fetch('data/languages.geojson')
 
     if (closeDetailBtn) closeDetailBtn.addEventListener('click', resetSelection);
 
-    // 1. Area polygons
+   
     L.geoJSON(data, {
       filter: f => f.properties.kind === 'area',
       style: defaultAreaStyle,
@@ -333,7 +333,7 @@ fetch('data/languages.geojson')
       }
     }).addTo(map);
 
-    // 2. Circles (largest first so small ones stay clickable on top)
+
     const sortedPoints = [...pointFeatures].sort(
       (a, b) => getCircleMeters(b.properties) - getCircleMeters(a.properties)
     );
@@ -353,7 +353,7 @@ fetch('data/languages.geojson')
         opacity: 0.95,
         className: 'lang-blob'
       }).addTo(map);
-      // A second, dashed outline just inside the first, like a pen-drawn stamp
+
       const inner = L.polygon(blobLatLngs(latlng, radiusMeters * 0.84, lang + '~'), {
         fill: false, color: color, weight: 1, opacity: 0.7, dashArray: '4 3',
         interactive: false, className: 'lang-inner'
@@ -387,9 +387,9 @@ fetch('data/languages.geojson')
       svg.appendChild(textGroup);
 
       const zoom = map.getZoom();
-      const CHAR_W = 0.44; // average glyph width in em for the hand-lettered font
+      const CHAR_W = 0.44; 
 
-      // moves a label's lines to a point without rebuilding them
+   
       function placeText(rec, x, y) {
         const fs = parseFloat(rec.svgText.style.fontSize);
         const n = rec.svgText.childNodes.length;
@@ -416,7 +416,7 @@ fetch('data/languages.geojson')
         const px = (rec.radius * 2) / metersPerPixel;
         const name = rec.name;
 
-        // Fit the name to the blob: try one line, then every two-line split, keep the biggest
+       
         let lines = [name];
         let fs = Math.min((px * 1.1) / (name.length * CHAR_W), px * 0.3);
         const words = name.split(' ');
@@ -436,7 +436,7 @@ fetch('data/languages.geojson')
         const key = lines.join('|') + '@' + fs;
         rec.svgText.style.display = '';
         if (rec.key !== key) {
-          // only rebuild the lettering when the wording or size actually changes
+     
           rec.key = key;
           rec.svgText.style.fontSize = fs + 'px';
           rec.svgText.textContent = '';
@@ -460,10 +460,10 @@ fetch('data/languages.geojson')
     map.on('viewreset moveend zoomend', syncSvgLabels);
     syncSvgLabels();
 
-    // 3. Click the map background to reset
+  
     map.on('click', resetSelection);
 
-    // 4. Open a language from a link such as map/index.html#Hungarian (Magyar)
+
     function jumpToHash() {
       const name = decodeURIComponent(location.hash.slice(1));
       if (!name || !pointInfoByLanguage[name]) return;
@@ -473,7 +473,7 @@ fetch('data/languages.geojson')
     jumpToHash();
     window.addEventListener('hashchange', jumpToHash);
 
-    // 5. Search box
+  
     const q = document.getElementById('q');
     const list = document.getElementById('names');
     if (q && list) {

@@ -51,8 +51,6 @@ header { padding: 26px 0 0; text-align: center; }
   text-decoration: none;
 }
 
-.brand[data-logo] { display: inline-block; --logo-h: 84px; --trail: var(--teal); }
-
 /* Hero: the word "language" in twelve languages */
 .hero {
   display: grid;
@@ -179,7 +177,7 @@ footer { border-top: 2px solid var(--navy); padding: 22px 0 32px; font-size: 0.9
 </head>
 <body>
 <div class="wrap">
-  <header><a class="brand" data-logo href="./index.html">Nyelva</a></header>
+  <header><a class="brand" href="./index.html">Nyelva</a></header>
 
   <main>
     <section class="hero">
@@ -260,6 +258,5 @@ if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
 const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{threshold:.15});
 document.querySelectorAll('.panel').forEach((p,i)=>{p.classList.add('reveal');p.style.transitionDelay=(i%2*.12)+'s';io.observe(p)});
 </script>
-<script src="./logo.js"></script>
 </body>
 </html>

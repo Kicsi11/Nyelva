@@ -45,7 +45,7 @@
     "vitality": "Institutional",
     "sample": "Helo, sut ydych chi?",
     "tree": "Indo-European > Celtic > Brittonic",
-    "description": "Ancestry: Goidelic<br>Speakers: ~538k<br>Script: Latin"
+    "description": "Ancestry: Brittonic<br>Speakers: ~538k<br>Script: Latin"
   },
   "geometry": {
     "type": "Point",
@@ -54,15 +54,19 @@
 },
     {
       "type": "Feature",
-      "properties": {
-        "language": "Manx (Gaelg)",
-        "family": "Celtic language",
-        "kind": "point",
-        "description": "Ancestry: Goidelic, Celtic language<br>L1 Speakers: ~0<br>Script: Latin"
-      },
-      "geometry": {
-        "type": "Point",
-        "coordinates": [-4.548, 54.2]
+  "properties": {
+    "language": "Manx (Gaelg)",
+    "family": "Indo-European",
+    "kind": "point",
+    "color": "#194280",
+    "vitality": "Endangered",
+    "sample": "Hai, kys t'ou?",
+    "tree": "Indo-European > Celtic > Goidelic",
+    "description": "Ancestry: Goidelic<br>Speakers: ~2.2k<br>Script: Latin"
+  },
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-4.551680, 54.214734]
       }
     }
   ]

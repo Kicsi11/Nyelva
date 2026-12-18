@@ -10,7 +10,7 @@
   gtag('js', new Date());
   gtag('config', 'G-PKXHR9HMTR');
 </script>
-<title>Nyelva Forest: language families as groves</title>
+<title>Nyelva Forest</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Caveat:wght@600&family=Source+Serif+4:wght@400;600&display=swap" rel="stylesheet">
@@ -81,9 +81,13 @@ svg{-webkit-tap-highlight-color:transparent}
 <div class="zoom"><button id="zin" type="button" aria-label="Zoom in">+</button><button id="zout" type="button" aria-label="Zoom out">&minus;</button></div>
 
 <aside class="note" id="note">
-<h1>The language forest</h1>
-<p>Each grove is a family, each tree a group, each branch a subgroup, each leaf a language. Bigger leaves have more speakers, and bigger groves have more speakers overall.</p>
-<p>Drag to explore, scroll to zoom, and double-click empty space to see the whole forest.</p>
+<h1>The Language Forest</h1>
+<p>Explore the ancestry of different languages/dialects. Bigger the leaves, larger the speaker count.</p>
+<p>Each grove a family</p>
+<p>Each tree a group</p>
+<p>Each branch a subgroup</p>  
+<p>Each leaf a language/dialect</p>  
+<p>Drag to explore and pinch/scroll to zoom.</p>
 <button class="x" id="nclose" type="button" aria-label="Close">&times;</button>
 </aside>
 
@@ -151,7 +155,6 @@ fetch('../interactive-map/data/languages.geojson').then(r=>r.json()).then(data=>
   const m=(i,j)=>[(p[i][0]+p[j][0])/2,(p[i][1]+p[j][1])/2];let d=`M${m(n-1,0)}`;for(let i=0;i<n;i++)d+=` Q${p[i]} ${m(i,(i+1)%n)}`;return d+'Z'};
  const nm=l=>l.name.replace(/\s*\(.*?\)\s*/g,'');
 
- // 1. lay out every tree inside its grove (extinct languages become fallen leaves), then everything in the forest
  const groves=[...fams.values()].sort((a,b)=>b.total-a.total).map(F=>{
   const s=Math.max(.5,Math.min(1.4,.5+.17*Math.log10(F.total/1e5))),trees=[];
   F.groups.forEach((G,gn)=>{const R=rng(gn+F.name),acc={'-1':0,'1':0},fallen=[];
@@ -166,11 +169,11 @@ fetch('../interactive-map/data/languages.geojson').then(r=>r.json()).then(data=>
   trees.sort((a,b)=>b.w*b.H-a.w*a.H);place(trees,8,.5);
   const x0=Math.min(...trees.map(t=>t.x-t.l)),x1=Math.max(...trees.map(t=>t.x+t.r)),y0=Math.min(...trees.map(t=>t.y)),y1=Math.max(...trees.map(t=>t.y));
   return{kind:'grove',F,s,trees,x0,x1,y0,y1,l:-x0*s,r:x1*s,u:Math.max(...trees.map(t=>t.H*.55-t.y))*s,d:(y1+80)*s}});
- // isolates: no grove, no group, just one lone sapling each
+
  const wild=isos.sort((a,b)=>b.sp-a.sp).map(l=>{const r=rad(l.sp)*1.4,H=l.ext?0:56+r*2.2;return{kind:'iso',lang:l,ir:r,H,l:r+12,r:r+12,u:H*.5+r,d:22}});
  const world=[...groves,...wild];place(world,80,.6);
 
- // 2. draw back to front
+
  let ti=0,minX=1e9,maxX=-1e9,minY=1e9,maxY=-1e9;
  const drawIso=g=>{const l=g.lang,R=rng(l.name),r=g.ir,d=Math.min(2.2,ti++*.03),tg=el('g',{transform:`translate(${g.x},${g.y})`},art);
   el('path',{d:wob(-18,3,18,3,R,5),stroke:INK,'stroke-width':1.2,'stroke-opacity':.5,fill:'none','stroke-linecap':'round'},tg);
@@ -198,7 +201,7 @@ fetch('../interactive-map/data/languages.geojson').then(r=>r.json()).then(data=>
    el('path',{d:wob(-gw2,4,gw2,4,R,6),stroke:INK,'stroke-width':1.2,'stroke-opacity':.5,fill:'none','stroke-linecap':'round'},tg);
    el('path',{d:wob(0,4,2,-t.H,R,8),stroke:BARK,'stroke-width':tw,fill:'none','stroke-linecap':'round'},gr);
    el('path',{d:wob(tw/3,2,tw/3+2,-t.H+8,R,6),stroke:INK,'stroke-width':.8,'stroke-opacity':.55,fill:'none'},gr);
-   // extinct languages: leaves that have fallen to the ground under the tree
+
    t.fallen.forEach((l,i)=>{const r=Math.max(4,rad(l.sp)*.8),px=((i%t.per)-(Math.min(t.per,t.fallen.length)-1)/2)*30+(R()-.5)*8,py=16+Math.floor(i/t.per)*18+(R()-.5)*4,
      lg=el('g',{transform:`translate(${px},${py}) rotate(${Math.round(R()*360)}) scale(1,.55)`},tg),
      lf=el('path',{d:leafD(r,R),fill:l.color,'fill-opacity':.45,stroke:INK,'stroke-width':1.1,'stroke-dasharray':'3 2',class:'leaf'},lg);

@@ -27,7 +27,6 @@ background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' wid
 .bar .brand{color:#fff;font-weight:700;font-size:1.25rem;letter-spacing:-.03em}
 .bar b{color:var(--saffron);font-weight:500}
 .bar .mid{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:10px}
-.bar .brand[data-logo]{display:block;--logo-h:44px}
 .bar input{margin-left:auto;width:min(260px,40vw);padding:7px 10px;border:0;border-radius:4px;font:inherit;font-size:.9rem}
 svg{position:fixed;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
 svg.drag{cursor:grabbing}
@@ -74,7 +73,7 @@ svg{-webkit-tap-highlight-color:transparent}
 </style>
 </head>
 <body>
-<nav class="bar"><a href="../index.html">&larr; Home</a><span class="mid"><a class="brand" data-logo href="../index.html">Nyelva</a><b>Forest</b></span>
+<nav class="bar"><a href="../index.html">&larr; Home</a><span class="mid"><a class="brand" href="../index.html">Nyelva</a><b>Forest</b></span>
 <input id="q" list="names" placeholder="Find a language" aria-label="Find a language"><datalist id="names"></datalist></nav>
 
 <svg id="sv" aria-label="Forest of language families"><g id="world"><g id="art"></g><g id="lab"></g></g></svg>
@@ -246,7 +245,9 @@ function select(name){const o=leaves[name];if(!o)return;const L=o.l,p=L.p,c=L.co
  fly(o.ax,o.ay,Math.max(T.k,Math.min(5,3.2/o.s)),innerWidth>800?-150:0,innerWidth>800?0:-innerHeight*.18)}
 function jump(){const n=decodeURIComponent(location.hash.slice(1));if(n)select(n)}
 addEventListener('hashchange',jump);
-$('cclose').onclick=()=>{$('card').classList.add('hidden');document.querySelectorAll('.ring').forEach(r=>r.remove());history.replaceState(null,'',location.pathname)};
+function closeCard(){$('card').classList.add('hidden');document.querySelectorAll('.ring').forEach(r=>r.remove());history.replaceState(null,'',location.pathname)}
+$('cclose').onclick=closeCard;
+sv.addEventListener('click',e=>{const c=e.target.classList;if(!moved&&!c.contains('leaf')&&!c.contains('g'))closeCard()});
 $('nclose').onclick=()=>$('note').remove();sv.addEventListener('dblclick',()=>view&&fit());
 $('q').addEventListener('change',e=>{const v=e.target.value.toLowerCase(),n=Object.keys(leaves).find(k=>k.toLowerCase()===v)||Object.keys(leaves).find(k=>k.toLowerCase().includes(v));if(n)select(n)});
 
@@ -272,6 +273,5 @@ sv.addEventListener('wheel',e=>{e.preventDefault();zoomAt(e.clientX,e.clientY,T.
 $('zin').onclick=()=>zoomAt(innerWidth/2,innerHeight/2,T.k*1.5);
 $('zout').onclick=()=>zoomAt(innerWidth/2,innerHeight/2,T.k/1.5);
 </script>
-<script src="../logo.js"></script>
 </body>
 </html>

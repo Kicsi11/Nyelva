@@ -3,12 +3,12 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-W28PVNYTXP"></script>
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-PKXHR9HMTR"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
     function gtag(){dataLayer.push(arguments);}
     gtag('js', new Date());
-    gtag('config', 'G-W28PVNYTXP');
+    gtag('config', 'G-PKXHR9HMTR');
   </script>
   <title>Nyelva: world language map</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,7 +22,7 @@
   <nav class="nyelva-topbar" aria-label="Map navigation">
     <a class="nyelva-back" href="../index.html">&larr; Home</a>
     <div class="nyelva-title-group">
-      <a class="nyelva-brand" href="../index.html">Nyelva</a>
+      <a class="nyelva-brand" data-logo href="../index.html">Nyelva</a>
       <span class="nyelva-page-tag">World map</span>
     </div>
     <input id="q" list="names" placeholder="Search languages" aria-label="Search languages" autocomplete="off">
@@ -76,6 +76,7 @@
   <div id="map"></div>
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="../logo.js"></script>
   <script src="script.js"></script>
 </body>
 </html>

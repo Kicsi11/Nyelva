@@ -11,7 +11,7 @@
     "radius": 95,
     "vitality": "Extinct",
     "sample": "Kaixo, zer moduz?",
-    "description": "Ancestry: Isolate language<br>Speakers: ~760k<br>Script: Latin"
+    "description": "Branch: Isolate language<br>Speakers: ~760k<br>Script: Latin"
   },
   "geometry": {
     "type": "Point",
@@ -28,7 +28,7 @@
     "vitality": "Institutional",
     "sample": "Dia dhuit, conas atá tú?",
     "tree": "Indo-European > Celtic > Goidelic",
-    "description": "Ancestry: Goidelic<br>Speakers: ~115k<br>Script: Latin"
+    "description": "Branch: Celtic<br>Speakers: ~115k<br>Script: Latin"
   },
   "geometry": {
     "type": "Point",
@@ -45,11 +45,28 @@
     "vitality": "Institutional",
     "sample": "Helo, sut ydych chi?",
     "tree": "Indo-European > Celtic > Brittonic",
-    "description": "Ancestry: Brittonic<br>Speakers: ~538k<br>Script: Latin"
+    "description": "Branch: Celtic<br>Speakers: ~538k<br>Script: Latin"
   },
   "geometry": {
     "type": "Point",
     "coordinates": [-3.210308, 52.456250]
+  }
+},
+{
+  "type": "Feature",
+  "properties": {
+    "language": "Cornish (Kernewek)",
+    "family": "Indo-European",
+    "kind": "point",
+    "color": "#194280",
+    "vitality": "Endangered",
+    "sample": "Dydh da, fatla genes?",
+    "tree": "Indo-European > Celtic > Brittonic",
+    "description": "Branch: Celtic<br>Speakers: ~563<br>Script: Latin"
+  },
+  "geometry": {
+    "type": "Point",
+    "coordinates": [-4.425770, 50.558362]
   }
 },
     {
@@ -62,7 +79,7 @@
     "vitality": "Endangered",
     "sample": "Hai, kys t'ou?",
     "tree": "Indo-European > Celtic > Goidelic",
-    "description": "Ancestry: Goidelic<br>Speakers: ~2.2k<br>Script: Latin"
+    "description": "Branch: Celtic<br>Speakers: ~2.2k<br>Script: Latin"
   },
   "geometry": {
     "type": "Point",
